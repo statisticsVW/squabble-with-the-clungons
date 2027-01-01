@@ -30,6 +30,8 @@ Each course is seven exchanges. You take a square, then the clungon takes one. T
 
 Clungons score from squares, fruit and lines too, and most have a habit worth planning around. One of them reinvents the wheel.
 
+To win more squabbles, read the [strategy guide](STRATEGY.md), which has spoilers.
+
 How many squabbles you win decides what you're made into. There are six endings, and a result you can copy and share.
 
 ![The ending screen: the pallet has become The Insufferable Grand Piano, with a portrait, five small score grids and a button to copy the result](docs/end.png)
