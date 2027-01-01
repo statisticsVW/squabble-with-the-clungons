@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Squabble with the Clungons</title>
+<meta name="claude:search" content="A short comic strategy game. You are a refined wooden pallet at a five-course dinner, answering absurd clungons with facts on a four by four grid that is also the scoreboard. Make lines of three, put a pin in squares and circle back, choose between dishes, and copy a result to share. Illustrated dinner table in beetroot, pink and blue. Like tic-tac-toe crossed with a debate.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{color-scheme:light;margin:0;background:#ffe1e8;color:#2b0714;font:16px/1.45 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+h1,h2,.num,.plate b,.brand{font-family:"Bagel Fat One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;font-weight:400;line-height:1.05;margin:0}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:8px 14px}
+button:focus-visible{outline:4px solid #3350f0;outline-offset:2px}
+button:disabled{cursor:default}
+#app{min-height:100%;display:flex;flex-direction:column}
+header{background:#4d0a21;color:#ffe1e8;display:flex;align-items:center;gap:8px 14px;padding:6px max(16px,2vw);flex-wrap:wrap}
+.brand{font-size:19px;margin-right:auto}
+header button{background:#7d1538;min-height:44px;padding:6px 12px;font-size:15px}
+header button[aria-pressed=true]{background:#fff04a;color:#2b0714}
+#path{display:flex;gap:7px;list-style:none;margin:0;padding:0}
+#path li{width:13px;height:13px;border-radius:50%;background:#7d1538}
+#path .now{background:#ffe1e8}#path .won{background:#e6aa62}#path .lost{background:#5f7dff}
+main{flex:1;display:flex;flex-direction:column}
+#scene{background:repeating-linear-gradient(90deg,#7d1538 0 42px,#8d1d44 42px 84px);overflow:hidden;display:flex;flex-direction:column}
+#talk{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px max(16px,2vw) 0;align-items:end;min-height:124px;position:relative;z-index:1}
+#talk p{background:#fff;border-radius:14px;padding:9px 12px;position:relative;line-height:1.35;font-size:clamp(15px,1.4vw,18px)}
+#talk p:empty{visibility:hidden}
+#talk p::after{content:"";position:absolute;top:calc(100% - 1px);left:42%;border:9px solid transparent;border-top:13px solid #fff;border-bottom:0}
+#art{width:100%;height:clamp(150px,25vh,300px);display:block;overflow:visible}
+#desk{position:relative;z-index:1;margin-top:-2px;background:#ffe1e8;padding:6px 16px 18px;display:flex;flex-direction:column;align-items:center}
+#desk>div{width:100%;max-width:560px}
+.plates{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.plate{display:flex;align-items:center;gap:8px;font-weight:700}
+.plate b{font-size:32px;min-width:52px;text-align:center;border-radius:10px;padding:5px 8px;background:#e6aa62}
+.plate.c{flex-direction:row-reverse;text-align:right}.plate.c b{background:#3350f0;color:#fff}
+.turn{font-size:15px;text-align:center;flex:none}
+#tip{min-height:46px;margin:8px 0;font-size:16px;display:flex;align-items:center;justify-content:center;text-align:center;text-wrap:balance}
+.board{display:grid;grid-template-columns:76px repeat(4,1fr);gap:6px;position:relative}
+.board .lab{font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+.board .row{justify-content:flex-end;padding-right:4px}
+.board .sore{background:#e0213f;color:#fff;border-radius:8px}
+#box{min-height:48px;padding:3px;font-size:13px;line-height:1.1;border:3px dashed #2b0714;background:#ffe1e8;font-weight:700}
+#box[aria-pressed=true]{background:#fff04a}#box:disabled{opacity:.4}
+.cell{height:clamp(48px,8.6vh,82px);padding:0;background:#fff;border-radius:10px;position:relative;display:grid;place-items:center;box-shadow:inset 0 -4px 0 #f3bccb}
+.cell:hover:not([aria-disabled=true]){background:#fffbd0}
+.cell[aria-disabled=true]{cursor:default}
+.cell svg{height:66%;max-width:80%}
+.cell .num{font-size:clamp(22px,3.4vh,32px)}
+.cell.o1{background:#e6aa62;box-shadow:inset 0 -5px 0 #b87535,inset 0 4px 0 #f8cf94}
+.cell.o2{background:#3350f0;color:#fff;border-radius:46% 54% 50% 50%/52% 48% 56% 44%;box-shadow:inset 0 -6px 0 #2238b5}
+.cell.o3{background:#ffc3cf}.cell.o3 .num{position:absolute;right:5px;bottom:4px;font-size:18px}
+.cell.target{outline:4px solid #e0213f;outline-offset:-1px}
+.cell.new{animation:pop .32s ease-out}
+#lines{position:absolute;pointer-events:none;inset:0;width:100%;height:100%;z-index:2}
+#lines line{stroke-width:7;stroke-linecap:round}
+.acts{display:flex;gap:10px;margin-top:12px;align-items:center}
+.acts button,.main{background:#2b0714;color:#ffe1e8;font-weight:700}
+.acts button{flex:1}.acts button[aria-pressed=true]{background:#fff04a;color:#2b0714}.acts button:disabled{opacity:.4}
+.main{background:#e0213f;color:#fff;font-size:18px;padding:12px 24px;min-height:52px}
+.main:hover{background:#bd1431}
+.card{padding:14px 0;display:grid;gap:14px;justify-items:start}
+.card h1{font-size:clamp(34px,5vw,52px)}.card h2{font-size:clamp(28px,4vw,40px)}
+.card p{max-width:62ch}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;width:100%}
+.pick button{background:#fff;text-align:left;padding:12px;display:grid;gap:5px;align-content:start;box-shadow:inset 0 -5px 0 #f3bccb}
+.pick button:hover{background:#fffbd0}
+.pick svg{height:110px;width:100%}.pick b{font-size:19px;line-height:1.15}
+.sums{display:grid;gap:5px;width:100%;list-style:none;padding:0;margin:0}
+.sums li{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #f3bccb;padding-bottom:5px}
+.sums b{font-variant-numeric:tabular-nums}
+.minis{display:flex;flex-wrap:wrap;gap:12px;list-style:none;margin:0;padding:0}
+.minis li{display:grid;gap:4px;justify-items:center;font-size:14px;font-weight:700}
+.mini{display:grid;grid-template-columns:repeat(4,14px);gap:2px}
+.mini i{height:14px;border-radius:3px;background:#fff}.mini .o1{background:#d08a3c}.mini .o2{background:#3350f0}.mini .o3{background:#e0213f}
+.btns{display:flex;flex-wrap:wrap;gap:10px}.btns .alt{background:#2b0714;color:#ffe1e8;font-weight:700;min-height:52px}
+textarea{width:100%;font:16px/1.4 "Atkinson Hyperlegible",Verdana,sans-serif;border:2px solid #2b0714;border-radius:10px;padding:10px;background:#fff;color:#2b0714;resize:vertical}
+dialog{border:0;border-radius:16px;padding:22px;max-width:min(560px,calc(100vw - 32px));background:#fff;color:#2b0714}
+dialog::backdrop{background:#2b0714cc}
+dialog h2{font-size:30px}dialog ul{padding-left:20px;display:grid;gap:8px}
+@keyframes pop{from{transform:scale(.5)}60%{transform:scale(1.1)}}
+@keyframes bob{50%{transform:translateY(-9px)}}
+.say .you.talking,.say .them.talking{animation:bob .32s 2}
+@media(min-width:900px){
+ #app{height:100%}main{flex-direction:row;min-height:0}
+ #scene{flex:1.15;min-height:0}#talk{padding-top:22px;min-height:150px}#art{flex:1;height:auto;min-height:0}
+ #desk{flex:1;margin:0;overflow:auto;padding:20px 28px;justify-content:safe center}
+ .board{grid-template-columns:88px repeat(4,1fr);gap:8px}.cell{height:clamp(48px,11vh,98px)}.board .lab{font-size:15px}
+}
+@media(max-width:480px){#talk{min-height:108px;padding-top:8px}#talk p{padding:7px 10px;line-height:1.28}#art{height:clamp(96px,20vh,180px)}#desk{padding-top:2px}.plate b{font-size:26px}#tip{margin:4px 0;font-size:15px;line-height:1.3;min-height:60px}.cell{height:clamp(44px,6.9vh,66px)}#box{min-height:44px}.acts{margin-top:8px}.brand{font-size:17px;flex-basis:100%;display:none}.board{grid-template-columns:66px repeat(4,1fr);gap:5px}.board .lab{font-size:13px}#path{margin-right:auto}header button{padding:6px 10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div id="app">
+<header><span class="brand">Squabble with the Clungons</span><ol id="path"></ol>
+<button id="garble" aria-pressed="false">Garble it</button><button id="sound" aria-pressed="true">Sound</button><button id="rules">Rules</button></header>
+<main><section id="scene" aria-label="The dinner table"><div id="talk" aria-live="polite"><p id="you"></p><p id="them"></p></div>
+<svg id="art" viewBox="0 0 720 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></section>
+<section id="desk" aria-label="The grid"></section></main></div>
+<dialog id="help" aria-labelledby="helpt"><h2 id="helpt">How to squabble</h2><ul>
+<li>Pick a square. The row is how you say it, the column is what you bring. Each fact is worth 1. Then the clungon takes a square with a garble.</li>
+<li>Three in a row, any direction, is a line of argument: 3 extra. Four in a row counts as two lines. Two lines in parallel: 4 more.</li>
+<li>Fruit hangs low, in the bottom row. It’s worth 2 extra to whoever picks it.</li>
+<li>Every clungon has a sore spot, one column where your facts are worth 1 more. Listen to what they ask you not to bring.</li>
+<li>Put a pin in a square to hold it. It gains 1 each exchange until you circle back and say it. A pin you forget is worth nothing.</li>
+<li>Once per dinner, think outside the box: turn any garble into a fact.</li>
+<li>Seven exchanges a course. Win a course for 10 extra magnimity. Play a whole course garbled for 5 more.</li></ul>
+<form method="dialog"><button class="main">Back to dinner</button></form></dialog>
+<script>
+// Rules of the squabble. Pure logic, no page. Everything here works on plain JSON.
+const Engine = (() => {
+  const EXCHANGES = 7;
+  // A square: o = owner (0 empty, 1 you, 2 clungon, 3 your pin), f = fruit, v = points, t = exchange pinned on
+  const LINES = [];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++)
+    for (const [d, dr, dc] of [['row', 0, 1], ['col', 1, 0], ['down', 1, 1], ['up', -1, 1]]) {
+      const er = r + 2 * dr, ec = c + 2 * dc;
+      if (er < 0 || er > 3 || ec > 3) continue;
+      const track = d === 'row' ? r : d === 'col' ? c : d === 'down' ? r - c : r + c;
+      LINES.push({ d, track, cells: [0, 1, 2].map(k => (r + k * dr) * 4 + c + k * dc) });
+    }
+  // The outer ring, clockwise from the top left. The Wheelwright turns it.
+  const RING = [0, 1, 2, 3, 7, 11, 15, 14, 13, 12, 8, 4];
+
+  const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];
+  const near = i => [i % 4 ? i - 1 : -1, i % 4 < 3 ? i + 1 : -1, i - 4, i + 4].filter(j => j >= 0 && j < 16);
+
+  function newBoard(rnd = Math.random) {
+    const b = Array.from({ length: 16 }, () => ({ o: 0, f: 0, v: 0, t: 0 }));
+    const a = Math.floor(rnd() * 4), z = (a + 1 + Math.floor(rnd() * 3)) % 4;
+    b[12 + a].f = b[12 + z].f = 1;      // low-hanging fruit: two, always in the bottom row
+    return b;
+  }
+
+  function score(b, who, sore) {
+    let pts = 0;
+    b.forEach((c, i) => { if (c.o === who) pts += c.v + (who === 1 && i % 4 === sore ? 1 : 0); });
+    const lines = LINES.filter(l => l.cells.every(i => b[i].o === who));
+    const parallel = lines.some((l, n) => lines.some((m, k) => k > n && m.d === l.d && m.track !== l.track));
+    return { pts: pts + 3 * lines.length + (parallel ? 4 : 0), lines, parallel };
+  }
+
+  const copy = b => b.map(c => ({ ...c }));
+  function claim(b, i, who, extra = 0) {
+    const c = b[i];
+    c.v = 1 + (c.f ? 2 : 0) + extra; c.f = 0; c.o = who; c.t = 0;
+  }
+  const pinBonus = (c, exchange) => exchange - c.t;
+
+  // move: { kind: 'say' | 'pin' | 'box', i }
+  function legal(b, m, boxUsed) {
+    const c = b[m.i]; if (!c) return false;
+    if (m.kind === 'say') return c.o === 0 || c.o === 3;
+    if (m.kind === 'pin') return c.o === 0 && !b.some(x => x.o === 3);
+    if (m.kind === 'box') return c.o === 2 && !boxUsed;
+    return false;
+  }
+  function play(b, m, exchange) {
+    const c = b[m.i];
+    if (m.kind === 'pin') { c.o = 3; c.t = exchange; }
+    else if (m.kind === 'box') c.o = 1;
+    else claim(b, m.i, 1, c.o === 3 ? pinBonus(c, exchange) : 0);
+  }
+
+  function clungonPick(b, who, last, rnd = Math.random) {
+    const now = score(b, 2).pts, you = score(b, 1, who.sore).pts;
+    let best = -1, top = -1e9;
+    b.forEach((c, i) => {
+      if (c.o) return;
+      const mine = copy(b), theirs = copy(b);
+      claim(mine, i, 2); claim(theirs, i, 1);
+      let v = score(mine, 2).pts - now + who.block * (score(theirs, 1, who.sore).pts - you);
+      for (const l of LINES) if (l.cells.includes(i) && l.cells.every(j => b[j].o === 0 || b[j].o === 2)) v += .25;
+      if (who.habit === 'fruit' && c.f) v += 5;
+      if (who.habit === 'cling') v += 1.5 * near(i).filter(j => b[j].o === 1).length;
+      if (who.habit === 'mirror' && i === 15 - last) v += 2;
+      v += rnd() * who.fog;
+      if (v > top) { top = v; best = i; }
+    });
+    return best;
+  }
+
+  // The clungon's whole answer. Returns what happened, for the page to narrate.
+  function answer(b, who, last, exchange, rnd = Math.random) {
+    const did = [];
+    const turns = who.habit === 'double' && exchange === 4 ? 2 : 1;
+    for (let n = 0; n < turns; n++) {
+      const i = clungonPick(b, who, last, rnd);
+      if (i >= 0) { claim(b, i, 2); did.push({ kind: 'say', i }); }
+    }
+    if (who.habit === 'flip' && exchange === 4) {
+      const lonely = b.map((c, i) => i).filter(i => b[i].o === 1 && !near(i).some(j => b[j].o === 1));
+      lonely.sort((x, y) => b[y].v - b[x].v);
+      if (lonely.length) { b[lonely[0]].o = 2; did.push({ kind: 'flip', i: lonely[0] }); }
+      else did.push({ kind: 'noflip' });
+    }
+    if (who.habit === 'wheel' && (exchange === 3 || exchange === 5)) {
+      const was = RING.map(i => b[i]);
+      RING.forEach((i, k) => { b[i] = was[(k + 11) % 12]; });
+      did.push({ kind: 'wheel' });
+    }
+    return did;
+  }
+
+  // Shuffle the insides of words. Same text and level always garble the same way, so nothing flickers.
+  function garble(text, level = 1) {
+    let h = 7; for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = () => ((h = (h * 1664525 + 1013904223) >>> 0) / 4294967296);
+    return text.replace(/[A-Za-z]{4,}/g, w => {
+      if (rnd() > level) return w;
+      const mid = [...w.slice(1, -1)];
+      for (let i = mid.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [mid[i], mid[j]] = [mid[j], mid[i]]; }
+      const out = mid.join('');
+      return w[0] + (out === w.slice(1, -1) ? [...mid].reverse().join('') : out) + w.at(-1);
+    });
+  }
+
+  return { EXCHANGES, LINES, RING, pick, near, newBoard, score, copy, claim, pinBonus, legal, play, clungonPick, answer, garble };
+})();
+
+// The cast, the menu and every line of dialogue. facts: [footnote, pie chart, witness, glossary], two of each.
+const ROWS = ['Polite', 'Pedantic', 'Poetic', 'Petty'];
+const COLS = ['Footnote', 'Pie chart', 'Witness', 'Glossary'];
+const OPENERS = [
+  ['With the greatest respect:', 'Do forgive me.', 'If I may:'],
+  ['Strictly speaking:', 'For the record:', 'Point of order.'],
+  ['O, hear me:', 'Softly, like dusk:', 'As the moon well knows:'],
+  ['Wow. Okay.', 'Since you need it spelled out:', 'Cute.']
+];
+const MENU = [
+  { name: 'Amuse-bouche', who: ['mumblin'] },
+  { name: 'Soup or salad', who: ['ladle', 'crouton'] },
+  { name: 'The main', who: ['wheel'] },
+  { name: 'Cheese or pudding', who: ['committee', 'count'] },
+  { name: 'The bill', who: ['auntie'] }
+];
+const CAST = {
+  mumblin: {
+    name: 'Mumblin', dish: 'One olive', sore: 3, habit: 'none', block: 0, fog: 11,
+    tell: 'A junior clungon. Plays more or less anywhere.',
+    claim: 'An olive is a shy egg. Please don’t look it up.',
+    facts: [['Olives are drupes, like cherries and peaches.', 'People have been farming olives for thousands of years.'],
+      ['An olive has one stone. An egg has zero.', 'Shells on this plate: none. Yolks: also none.'],
+      ['I have stood under an olive tree. There were no hens in it.', 'A hen has seen the olive and denies everything.'],
+      ['The word “oil” traces back to the Greek for olive.', '“Drupe” is in the dictionary. “Shy egg” isn’t.']],
+    back: ['It’s just not ready to hatch.', 'That’s what a shy egg would want you to think.', 'I sat on one for a week. We bonded.', 'Who told you? Was it the egg?', 'Mm. No. Small, round, quiet. Egg.'],
+    wins: 'The egg and I are very happy.', loses: 'Fine. But I’m still sitting on it.'
+  },
+  ladle: {
+    name: 'Dame Ladle', dish: 'The soup', sore: 1, habit: 'fruit', block: .3, fog: 4,
+    tell: 'Goes straight for the fruit.',
+    claim: 'Soup is weather that came indoors. And no numbers, they give me hives.',
+    facts: [['The word “restaurant” first meant a restorative broth.', 'Cooking pots go back about twenty thousand years.'],
+      ['Chance of rain tonight: some. Chance of minestrone falling: zero.', 'Spoons issued for the last thunderstorm: none.'],
+      ['The waiter brought it on a tray. Nobody has ever trayed a fog.', 'My umbrella sat through lunch and noticed nothing.'],
+      ['“Soup” is a cousin of “sop”, the bread you dunk in it.', '“Forecast” has never once meant “starter”.']],
+    back: ['Then why does it steam? Clouds, darling.', 'I once had a bisque with a cold front.', 'Gazpacho is simply winter, explained badly.', 'My hat is a tureen. I think I’d know.', 'I felt a drop. That was a crouton of hail.'],
+    wins: 'Brighter later, with a chance of bread.', loses: 'The outlook is poor. I’ll take my hat and go.'
+  },
+  crouton: {
+    name: 'Sir Crouton', dish: 'The salad', sore: 2, habit: 'cling', block: .35, fog: 4,
+    tell: 'Clings to your facts. Plays right beside them.',
+    claim: 'A salad is a hedge that lost a fight. I was there. Nobody else saw.',
+    facts: [['The Caesar salad is named for a restaurateur in Tijuana, not an emperor.', 'Some hedges are centuries old. Lettuce rarely sees Thursday.'],
+      ['Iceberg lettuce is about 96 percent water. Hedges are mostly hedge.', 'Hedges in this bowl: zero. I counted twice.'],
+      ['I’ve met a hedge. It had a wren in it and no dressing.', 'The gardener looked in the bowl and said, “That’s a radish.”'],
+      ['“Salad” comes from the Latin for salt.', '“Crouton” comes from the French for crust. You are, technically, toast.']],
+    back: ['You should have seen the hedge.', 'This radish has a scar. Ask it.', 'I was knighted for this. By a shrub.', 'Dressing is what you put on a wound.', 'Tongs, sir, are a weapon.'],
+    wins: 'Another victory for the hedge wars.', loses: 'I am a small square man and I am leaving.'
+  },
+  wheel: {
+    name: 'The Wheelwright', dish: 'The main', sore: 0, habit: 'wheel', block: .45, fog: 3,
+    tell: 'Reinvents the wheel: after exchanges 3 and 5, the outer ring turns one square clockwise.',
+    claim: 'I invented the wheel. Last Tuesday. It’s square. Let’s not dig up the past.',
+    facts: [['Potters were spinning wheels more than five thousand years ago.', 'A wooden wheel found in Slovenia is over five thousand years old.'],
+      ['Corners on a wheel: zero. Corners on yours: four.', 'Divide a wheel’s rim by its width and you get pi. Yours gives four.'],
+      ['I came here by forklift. I know a wheel when I ride one.', 'I have been dropped by professionals, and they all had wheels.'],
+      ['“Reinvent” already has “invent” in it. You’re late twice.', '“Cycle” comes from the Greek for wheel. The Greeks were before Tuesday.']],
+    back: ['Mine doesn’t roll away. That’s a feature.', 'Round is just square with no ambition.', 'I’m now working on the second corner of fire.', 'Each corner is a place to rest.', 'Let’s take this offline and give it a spin.'],
+    wins: 'Tomorrow I unveil the stairs. They’re flat.', loses: 'Back to the drawing board. Which I also invented.'
+  },
+  committee: {
+    name: 'The Committee', dish: 'The cheese', sore: 3, habit: 'double', block: .1, fog: 7,
+    tell: 'Forms a subcommittee: plays twice on exchange 4.',
+    claim: 'Cheese is milk that took a vote. We have yet to agree what any words mean.',
+    facts: [['Cheese residue turns up in pottery around seven thousand years old.', 'It takes rennet or acid. Nobody has to second the motion.'],
+      ['Milk is about 87 percent water. That isn’t a quorum.', 'A kilo of hard cheese takes roughly ten liters of milk and zero meetings.'],
+      ['I was stacked beside a Gouda for a month. It never voted.', 'The cow was in the building and was not consulted.'],
+      ['“Cheese” comes from the Latin “caseus”. It was not carried unanimously.', '“Committee” has two m’s, two t’s, two e’s and no conclusion.']],
+    back: ['We’ll take that as a comment, not a question.', 'All in favor? Two to one. The coat abstains.', 'Could we table that? We are at a table.', 'The brie has been promoted.', 'Let’s circle back to circling back.'],
+    wins: 'Carried. Minutes to follow. Hours, possibly.', loses: 'We’d like it noted that we didn’t note it.'
+  },
+  count: {
+    name: 'Count Erfact', dish: 'The pudding', sore: 1, habit: 'flip', block: .35, fog: 5,
+    tell: 'Preys on lonely facts: on exchange 4 he turns one that has no fact beside it.',
+    claim: 'Pudding is the past tense of pie. Keep your charts away from it.',
+    facts: [['Early puddings were often savory, and boiled in a casing like a sausage.', 'Black pudding is a sausage, and it’s still very much in the present.'],
+      ['This is a pie chart. Note that it has not become a pudding.', 'Pies on the table: zero. Puddings: one. Tenses: none.'],
+      ['I’ve carried both across a parking lot. Only one of them wobbles.', 'The pastry chef heard that and had to sit down.'],
+      ['“Pudding” is a noun. It has never had a yesterday.', 'The past tense of pie is “gone”.']],
+    back: ['I pie, I pudding, I have pudden.', 'I vant to suck your point.', 'In my castle, custard is a verb.', 'Time flies. Bats also fly. Therefore, dessert.', 'I have been wrong for six hundred years. Experience!'],
+    wins: 'You have been thoroughly pudden.', loses: 'I shall turn into a bat and sulk.'
+  },
+  auntie: {
+    name: 'Auntie Thesis', dish: 'The bill', sore: 2, habit: 'mirror', block: 1, fog: .6,
+    tell: 'The opposite of everything: likes to take the square directly opposite yours.',
+    claim: 'Whatever you’re about to say, the opposite. And I simply adore a witness.',
+    facts: [['An antithesis needs a thesis first. So I was right before you got here.', 'A bill is a list of things that happened. We call those facts.'],
+      ['Two and two make four. Take all the time you need.', 'Share of this table that is a table: all of it.'],
+      ['The waiter saw everything, and writes things down for a living.', 'Mumblin is under the table, and Mumblin agrees with me.'],
+      ['“Fact” comes from the Latin for a thing done. This is done.', '“Clungon” isn’t in the dictionary. I checked, out of kindness.']],
+    back: ['No. And also, yes, which is a no.', 'I disagree with what I’m about to say.', 'Up is down, dear. Mind the ceiling.', 'I’ve never contradicted anyone, and I’ll do it again.', 'You’re entirely right, which is where you went wrong.'],
+    wins: 'You lost, dear. Which, naturally, means you won. But it doesn’t.', loses: 'I agree with you. Oh, that was horrible.'
+  }
+};
+// Pallets get upcycled. How far depends on how many squabbles you win.
+const RANKS = [
+  ['Kindling', 'The clungons took every course. Outside, someone is looking for firewood.'],
+  ['Doorstop', 'One squabble won. You can hold a door, and a grudge.'],
+  ['Coffee Table', 'Two squabbles won. People will put their feet on you, but with respect.'],
+  ['Sideboard', 'Three squabbles won. The facts held, and so did your drawers.'],
+  ['Grand Piano', 'Four squabbles won. Nobody knows how a pallet became a piano. They applaud anyway.'],
+  ['Pallet of Utmost Magnimity', 'All five won. The clungons have conceded everything, including the olive.']
+];
+const TONES = ['Gracious', 'Insufferable', 'Lyrical', 'Petty'];
+
+// Characters and dishes, drawn in code. Light falls from the upper left.
+const Art = (() => {
+  const eye = (x, y, r, dx = 0, dy = 2, white = '#fff') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${white}"/><circle cx="${x + dx}" cy="${y + dy}" r="${r * .48}" fill="#2b0714"/><circle cx="${x + dx - r * .18}" cy="${y + dy - r * .2}" r="${r * .15}" fill="#fff"/>`;
+  const brow = (x, y, w, tilt) => `<path d="M${x - w} ${y + tilt}L${x + w} ${y - tilt}" stroke="#2b0714" stroke-width="6" stroke-linecap="round"/>`;
+  const mouth = (x, y, w, mood) => mood === 'glad'
+    ? `<path d="M${x - w} ${y}Q${x} ${y + w * 1.5} ${x + w} ${y}Z" fill="#2b0714"/><path d="M${x - w * .5} ${y + w * .48}Q${x} ${y + w * .25} ${x + w * .5} ${y + w * .48}Q${x} ${y + w} ${x - w * .5} ${y + w * .48}Z" fill="#ff6b81"/>`
+    : mood === 'cross' ? `<path d="M${x - w} ${y + 8}Q${x} ${y - w * .8} ${x + w} ${y + 8}" stroke="#2b0714" stroke-width="6" fill="none" stroke-linecap="round"/>`
+    : `<path d="M${x - w * .8} ${y + 3}Q${x} ${y + 8} ${x + w * .8} ${y - 2}" stroke="#2b0714" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+
+  function pallet(mood, rank = -1) {
+    const slat = y => `<rect x="2" y="${y}" width="196" height="36" rx="4" fill="#e6aa62"/><path d="M2 ${y + 26}H198V${y + 32}a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4Z" fill="#c98745"/><path d="M6 ${y + 3}H194" stroke="#f8cf94" stroke-width="4" stroke-linecap="round"/><path d="M36 ${y + 15}q26 -6 52 0M118 ${y + 19}q20 5 46 0" stroke="#c98745" stroke-width="2" fill="none"/><g fill="#6d3d1a"><circle cx="21" cy="${y + 12}" r="3"/><circle cx="179" cy="${y + 12}" r="3"/></g>`;
+    const t = mood === 'cross' ? 7 : mood === 'glad' ? -4 : 1;
+    const crown = rank === 5 ? `<path d="M52 -2L44 -50L74 -26L100 -60L126 -26L156 -50L148 -2Z" fill="#fff04a"/><path d="M52 -2L50 -14H150L148 -2Z" fill="#d9bd1e"/><g fill="#3350f0"><circle cx="44" cy="-52" r="7"/><circle cx="100" cy="-62" r="8"/><circle cx="156" cy="-52" r="7"/></g>`
+      : `<ellipse cx="100" cy="0" rx="62" ry="9" fill="#2b0714"/><path d="M62 -2L58 -58Q100 -68 142 -58L138 -2Z" fill="#3d0d20"/><path d="M62 -4L60 -20Q100 -12 140 -20L138 -4Q100 4 62 -4Z" fill="#ff6b81"/><path d="M68 -24L66 -54" stroke="#7a2c49" stroke-width="5" stroke-linecap="round"/>`;
+    return `<path d="M-2 112Q-44 130 -34 176" stroke="#b56f31" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M202 112Q236 104 ${mood === 'cross' ? '252 66' : '246 142'}" stroke="#b56f31" stroke-width="13" fill="none" stroke-linecap="round"/>
+      <g fill="#8a4f22"><rect x="12" y="6" width="24" height="234"/><rect x="88" y="6" width="24" height="234"/><rect x="164" y="6" width="24" height="234"/></g>
+      ${[0, 46, 92, 138, 184].map(slat).join('')}${crown}
+      ${eye(66, 64, 18, 4)}${eye(132, 64, 18, 4)}${brow(66, 36, 17, -t)}${brow(132, 36, 17, t)}
+      <circle cx="132" cy="64" r="25" fill="#fff" fill-opacity=".18" stroke="#fff04a" stroke-width="6"/><path d="M155 74Q176 108 162 150" stroke="#fff04a" stroke-width="3" fill="none"/>
+      <path d="M99 88Q78 84 60 98Q50 104 44 94Q50 118 76 112Q94 108 99 98Q104 108 122 112Q148 118 154 94Q148 104 138 98Q120 84 99 88Z" fill="#6d3d1a"/>
+      ${mouth(99, 118, 16, mood)}
+      <path d="M99 158L62 140V178ZM99 158L136 140V178Z" fill="#e0213f"/><path d="M62 178L99 158L136 178V168L99 156L62 168Z" fill="#a8122c"/><circle cx="99" cy="159" r="9" fill="#ff6b81"/>`;
+  }
+
+  // Clungons cling: every one of them ends in suckers.
+  const suckers = (xs, y, c) => xs.map(x => `<ellipse cx="${x}" cy="${y}" rx="15" ry="11" fill="${c}"/><ellipse cx="${x}" cy="${y + 2}" rx="7" ry="5" fill="#2b0714" opacity=".35"/>`).join('');
+  const body = {
+    mumblin: m => `<path d="M30 250Q16 120 108 112Q202 120 188 250Z" fill="#4f8cff"/><path d="M150 122Q202 140 188 250H150Q176 190 150 122Z" fill="#2f63d8"/>${suckers([42, 80, 118, 156], 244, '#8fb6ff')}
+      ${eye(108, 166, 30, -7)}${brow(108, 127, 22, m === 'cross' ? 5 : -3)}${mouth(108, 206, 17, m)}<path d="M108 114V76" stroke="#e6aa62" stroke-width="5"/><ellipse cx="108" cy="66" rx="25" ry="20" fill="#7c9a2b"/><ellipse cx="100" cy="59" rx="8" ry="5" fill="#b9d160"/><circle cx="128" cy="66" r="6" fill="#e0213f"/>`,
+    ladle: m => `<path d="M44 252Q20 160 62 92Q110 62 158 92Q200 160 176 252Z" fill="#3f6df2"/><path d="M138 82Q200 130 176 252H140Q176 170 138 82Z" fill="#2848bd"/>${suckers([56, 92, 128, 164], 248, '#8fb0ff')}
+      <path d="M34 84Q40 24 110 22Q180 24 186 84Z" fill="#dfe7f5"/><path d="M134 24Q184 34 186 84H150Q158 50 134 24Z" fill="#a9b8d6"/><ellipse cx="110" cy="84" rx="84" ry="11" fill="#f6f9ff"/><path d="M34 52Q8 50 16 74M186 52Q212 50 204 74" stroke="#a9b8d6" stroke-width="9" fill="none"/><path d="M78 18q-10 -14 2 -26t0 -22M128 18q-10 -14 2 -26t0 -22" stroke="#fff" stroke-opacity=".55" stroke-width="6" fill="none" stroke-linecap="round"/>
+      ${eye(80, 134, 21, -5)}${eye(140, 134, 21, -5)}<path d="M58 116l-10 -12M70 112l-4 -14M150 112l4 -14M162 116l10 -12" stroke="#2b0714" stroke-width="5" stroke-linecap="round"/>${mouth(110, 182, 20, m)}<path d="M198 236L214 130" stroke="#a9b8d6" stroke-width="9" stroke-linecap="round"/><path d="M194 120a22 18 0 0 0 42 4Z" fill="#dfe7f5"/>`,
+    crouton: m => `<path d="M28 96L142 84L196 104V238L146 252L28 244Z" fill="#5b7cfa"/><path d="M142 84L196 104V238L146 252Z" fill="#3450c8"/><path d="M28 96L142 84L196 104L84 116Z" fill="#a7bbff"/><g fill="#3450c8" opacity=".6"><circle cx="50" cy="216" r="6"/><circle cx="118" cy="226" r="5"/><circle cx="46" cy="130" r="4"/></g>${suckers([44, 82, 120, 160], 246, '#a7bbff')}
+      <path d="M10 196Q36 174 50 192Q66 172 84 192Q104 172 120 192Q138 172 152 190Q176 170 206 192Q188 218 160 208Q140 222 120 208Q100 222 84 208Q64 222 48 208Q24 218 10 196Z" fill="#8fd14f"/><path d="M28 198Q100 210 190 196" stroke="#4f9a24" stroke-width="4" fill="none"/>
+      ${eye(68, 142, 19, -5)}${eye(122, 140, 19, -5)}${brow(68, 116, 17, m === 'glad' ? 2 : -7)}${brow(122, 114, 17, m === 'glad' ? -2 : 7)}${mouth(94, 172, 15, m)}<path d="M84 92L96 30L112 90Z" fill="#8fd14f"/><path d="M96 34V90" stroke="#4f9a24" stroke-width="4"/>`,
+    wheel: m => `<path d="M22 250Q8 140 50 84Q110 50 172 84Q212 140 198 250Z" fill="#2f4fe0"/><path d="M146 72Q214 110 198 250H158Q188 160 146 72Z" fill="#1d34a6"/>${suckers([36, 78, 142, 184], 246, '#7f97ff')}
+      <g transform="rotate(8 110 204)"><rect x="66" y="160" width="88" height="88" rx="5" fill="#8a4f22"/><rect x="78" y="172" width="64" height="64" fill="#3d0d20"/><path d="M110 172V236M78 204H142M78 172L142 236M142 172L78 236" stroke="#e6aa62" stroke-width="7"/><circle cx="110" cy="204" r="12" fill="#e6aa62"/></g>
+      <path d="M40 92Q110 74 180 92" stroke="#3d0d20" stroke-width="13" fill="none"/><circle cx="82" cy="104" r="30" fill="#c98745"/><circle cx="140" cy="104" r="30" fill="#c98745"/>${eye(82, 104, 22, -6)}${eye(140, 104, 22, -6)}${mouth(110, 146, 15, m)}<path d="M58 62L70 34L88 54L108 22L126 52L146 32L160 62Q110 42 58 62Z" fill="#ff9a3d"/>`,
+    committee: m => `<path d="M34 252L54 112H166L190 252Z" fill="#b8a07a"/><path d="M112 112H166L190 252H122Z" fill="#8d7652"/><path d="M110 112V252" stroke="#5f4b2d" stroke-width="4"/><g fill="#3d0d20"><circle cx="98" cy="150" r="5"/><circle cx="98" cy="182" r="5"/><circle cx="98" cy="214" r="5"/></g>${suckers([52, 92, 132, 172], 248, '#8fb0ff')}
+      <ellipse cx="62" cy="112" rx="40" ry="38" fill="#3f6df2"/><ellipse cx="160" cy="112" rx="40" ry="38" fill="#6f8dff"/><ellipse cx="110" cy="58" rx="46" ry="43" fill="#5577f5"/><path d="M130 20Q162 40 150 80Q138 98 120 101Q148 70 130 20Z" fill="#3450c8"/>
+      ${eye(50, 104, 12, -3)}${eye(76, 104, 12, -3)}${mouth(62, 128, 10, 'flat')}${eye(150, 106, 14, -3)}${eye(178, 100, 9, -2)}${mouth(162, 130, 11, m === 'glad' ? 'cross' : 'glad')}${eye(92, 52, 15, -4)}${eye(128, 52, 15, -4)}${mouth(110, 78, 13, m)}<path d="M64 24Q110 -22 158 24Q110 8 64 24Z" fill="#3d0d20"/><ellipse cx="110" cy="21" rx="58" ry="8" fill="#3d0d20"/>`,
+    count: m => `<path d="M-2 252Q10 130 62 110L44 60L104 104H116L176 60L158 110Q210 130 222 252Z" fill="#3d0d20"/><path d="M40 252Q30 140 110 128Q190 140 180 252Z" fill="#c1173a"/><path d="M58 252Q50 120 64 88Q110 48 156 88Q170 120 162 252Z" fill="#4a68f5"/><path d="M138 70Q174 110 162 252H134Q156 150 138 70Z" fill="#2c44c4"/>${suckers([68, 110, 152], 248, '#93a8ff')}
+      <path d="M60 104Q58 50 110 48Q162 50 160 104Q140 78 110 98Q80 78 60 104Z" fill="#2b0714"/>${eye(86, 120, 17, -4)}${eye(134, 120, 17, -4)}${brow(86, 98, 15, -5)}${brow(134, 98, 15, 5)}${mouth(110, 158, 19, m)}<path d="M94 164l6 16l7 -15ZM114 165l7 15l6 -16Z" fill="#fff"/>
+      <path d="M72 50Q74 2 110 0Q146 2 148 50Z" fill="#8a4f22"/><path d="M72 30Q76 0 110 -2Q144 0 148 30Q138 44 128 30Q118 46 108 30Q96 44 88 30Q78 42 72 30Z" fill="#fff2d6"/><circle cx="110" cy="-6" r="9" fill="#e0213f"/>`,
+    auntie: m => `<path d="M14 252Q-2 120 60 74Q86 54 112 54V252Z" fill="#3350f0"/><path d="M210 252Q226 120 164 74Q138 54 112 54V252Z" fill="#ff7a93"/><path d="M180 88Q226 130 210 252H178Q206 160 180 88Z" fill="#dd4f6c"/>${suckers([32, 70], 248, '#8fa2ff')}${suckers([154, 192], 248, '#ffc0cb')}
+      <circle cx="112" cy="26" r="38" fill="#dfe7f5"/><path d="M112 -12a38 38 0 0 1 0 76Z" fill="#3d0d20"/><path d="M84 12q28 -18 56 0M80 30q32 -14 64 0" stroke="#a9b8d6" stroke-width="4" fill="none"/>
+      ${eye(76, 122, 24, -5)}${eye(148, 122, 24, 5, 2, '#fff')}<path d="M44 108L60 92H92L106 122L92 150H60Q44 138 44 108ZM180 108L164 92H132L118 122L132 150H164Q180 138 180 108Z" fill="none" stroke="#fff04a" stroke-width="6"/><path d="M106 122H118" stroke="#fff04a" stroke-width="6"/>${brow(76, 80, 20, m === 'glad' ? 4 : -7)}${brow(148, 80, 20, m === 'glad' ? 4 : 7)}${mouth(112, 184, 24, m)}
+      <g fill="#fff"><circle cx="66" cy="214" r="9"/><circle cx="88" cy="224" r="9"/><circle cx="112" cy="228" r="9"/><circle cx="136" cy="224" r="9"/><circle cx="158" cy="214" r="9"/></g>`
+  };
+  const plate = `<ellipse cx="0" cy="26" rx="82" ry="15" fill="#c98fa0"/><ellipse cx="0" cy="18" rx="82" ry="16" fill="#fff"/><ellipse cx="0" cy="17" rx="56" ry="9" fill="#e7edf7"/>`;
+  const dish = {
+    mumblin: plate + `<ellipse cx="0" cy="4" rx="17" ry="14" fill="#7c9a2b"/><ellipse cx="-6" cy="-1" rx="5" ry="3" fill="#b9d160"/><circle cx="13" cy="4" r="4" fill="#e0213f"/>`,
+    ladle: plate + `<path d="M-52 -18H52Q48 20 0 20Q-48 20 -52 -18Z" fill="#dfe7f5"/><path d="M20 20Q48 16 52 -18H32Q32 8 20 20Z" fill="#a9b8d6"/><ellipse cx="0" cy="-18" rx="52" ry="11" fill="#fff"/><ellipse cx="0" cy="-17" rx="44" ry="8" fill="#ff8a3d"/><path d="M-12 -30q-8 -10 0 -18t0 -16M12 -30q-8 -10 0 -18t0 -16" stroke="#fff" stroke-opacity=".6" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+    crouton: plate + `<path d="M-54 14Q-60 -12 -34 -14Q-26 -38 -4 -28Q16 -44 30 -20Q58 -18 54 14Q0 28 -54 14Z" fill="#8fd14f"/><path d="M-34 8Q-24 -14 -10 6M8 6Q20 -20 32 4" stroke="#4f9a24" stroke-width="4" fill="none"/><circle cx="-18" cy="2" r="10" fill="#e0213f"/><circle cx="-18" cy="2" r="6" fill="#ffd3dc"/><rect x="18" y="-8" width="15" height="13" fill="#e6aa62" transform="rotate(14 24 0)"/>`,
+    wheel: plate + `<path d="M-50 12Q-52 -32 0 -34Q52 -32 50 12Q0 26 -50 12Z" fill="#a8562a"/><path d="M14 -33Q52 -28 50 12Q36 17 24 18Q42 -6 14 -33Z" fill="#7b3614"/><path d="M-32 -10Q-22 -24 -6 -25" stroke="#e39a63" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M46 -8L74 -24" stroke="#fff2d6" stroke-width="10" stroke-linecap="round"/><circle cx="76" cy="-29" r="6" fill="#fff2d6"/><circle cx="76" cy="-20" r="6" fill="#fff2d6"/>`,
+    committee: plate + `<path d="M-54 14V-10L42 -36L54 14Z" fill="#ffd84d"/><path d="M-54 -10L42 -36L46 -18L-54 4Z" fill="#fff0a3"/><g fill="#d9a520"><circle cx="-22" cy="8" r="7"/><circle cx="12" cy="0" r="9"/><circle cx="36" cy="8" r="5"/></g>`,
+    count: plate + `<path d="M-42 14Q-42 -36 0 -38Q42 -36 42 14Q0 24 -42 14Z" fill="#6d3d1a"/><path d="M-36 -16Q-28 -40 0 -42Q28 -40 36 -16Q26 -2 16 -14Q8 2 -4 -14Q-14 0 -22 -14Q-30 -6 -36 -16Z" fill="#fff2d6"/><circle cx="0" cy="-45" r="8" fill="#e0213f"/>`,
+    auntie: plate + `<g transform="rotate(-5)"><path d="M-30 14V-62L-22 -56L-14 -62L-6 -56L2 -62L10 -56L18 -62L26 -56V14Z" fill="#fff"/><path d="M-20 -42H14M-20 -30H6M-20 -18H12" stroke="#a9b8d6" stroke-width="4"/><path d="M-20 -2H16" stroke="#e0213f" stroke-width="6"/></g>`
+  };
+  const wall = `
+    <path d="M262 400V196Q262 96 360 96Q458 96 458 196V400Z" fill="#4d0a21"/><path d="M276 400V198Q276 110 360 110Q444 110 444 198V400Z" fill="#ff9db0"/><path d="M276 400V300Q318 272 360 296Q404 262 444 288V400Z" fill="#e8657f"/><circle cx="402" cy="176" r="24" fill="#fff0c9"/><path d="M360 110V400M276 232H444" stroke="#4d0a21" stroke-width="9"/>
+    <path d="M360 -400V52" stroke="#d9bd1e" stroke-width="5"/><path d="M276 30Q360 76 444 30" stroke="#d9bd1e" stroke-width="7" fill="none"/><g>${[276, 332, 388, 444].map((x, i) => { const y = i % 3 ? 48 : 30; return `<circle cx="${x}" cy="${y - 21}" r="21" fill="#fff04a" opacity=".22"/><rect x="${x - 5}" y="${y - 20}" width="10" height="22" fill="#fff"/><path d="M${x} ${y - 38}q9 12 0 18q-9 -6 0 -18Z" fill="#fff04a"/>`; }).join('')}</g>`;
+  const cloth = `<path d="M0 478Q360 440 720 478V760H0Z" fill="#ffe1e8"/><path d="M0 478Q360 440 720 478V488Q360 450 0 488Z" fill="#fff"/>`;
+
+  // What the pallet is made into, by squabbles won. Drawn around 0,0 and hung in a frame.
+  const face = (x, y) => `${eye(x - 13, y, 8, 1, 1)}${eye(x + 13, y, 8, 1, 1)}<circle cx="${x + 13}" cy="${y}" r="11" fill="none" stroke="#fff04a" stroke-width="3"/><path d="M${x} ${y + 11}q-10 -4 -18 6q12 6 18 0q6 6 18 0q-8 -10 -18 -6Z" fill="#6d3d1a"/>`;
+  const become = [
+    `<path d="M0 8Q-30 -12 -12 -40Q-8 -26 0 -28Q-4 -48 14 -60Q12 -40 26 -28Q36 -8 0 8Z" fill="#ff8a3d"/><path d="M2 6Q-12 -6 0 -24Q16 -14 12 0Z" fill="#fff04a"/><g stroke-linecap="round" stroke-width="15"><path d="M-50 44L44 14" stroke="#b56f31"/><path d="M50 44L-44 14" stroke="#c98745"/><path d="M-54 52H54" stroke="#e6aa62"/></g>${face(0, 40)}`,
+    `<path d="M-62 52L56 52V-14Z" fill="#e6aa62"/><path d="M-62 52L56 -14L48 -18L-66 46Z" fill="#f8cf94"/><path d="M-62 52H56V42H-44Z" fill="#c98745"/>${face(26, 20)}`,
+    `<path d="M-52 4V54M52 4V54" stroke="#8a4f22" stroke-width="12"/><rect x="-66" y="-12" width="132" height="34" rx="4" fill="#e6aa62"/><path d="M-66 -8H66" stroke="#f8cf94" stroke-width="6"/><path d="M-50 -14V-36H-24V-14Z" fill="#fff"/><path d="M-24 -32q14 2 0 13" stroke="#fff" stroke-width="5" fill="none"/><path d="M14 -14h42v-8h-42ZM20 -22h34v-8h-34Z" fill="#3350f0"/><path d="M20 -22h34v-8h-34Z" fill="#e0213f"/>${face(0, 2)}`,
+    `<path d="M-52 40V58M52 40V58" stroke="#8a4f22" stroke-width="9"/><rect x="-64" y="-26" width="128" height="72" rx="4" fill="#e6aa62"/><path d="M-64 -22H64" stroke="#f8cf94" stroke-width="7"/><path d="M-56 -8H-30V38H-56ZM30 -8H56V38H30Z" fill="#c98745"/><g fill="#fff04a"><circle cx="-36" cy="15" r="4"/><circle cx="36" cy="15" r="4"/></g><path d="M-48 -28L-42 -56H-26L-20 -28Z" fill="#3350f0"/><path d="M-34 -56q-12 -12 -6 -20M-34 -56q8 -12 12 -16" stroke="#6fb52c" stroke-width="6" stroke-linecap="round"/>${face(0, 10)}`,
+    `<path d="M-44 20V58M44 20V58M4 20V58" stroke="#8a4f22" stroke-width="8"/><path d="M-30 -20L52 -66Q74 -44 62 -12Z" fill="#8a4f22"/><path d="M20 -20V-46" stroke="#fff04a" stroke-width="4"/><path d="M-64 -20H64V26H-64Z" fill="#e6aa62"/><path d="M-64 -17H64" stroke="#f8cf94" stroke-width="6"/><rect x="-70" y="22" width="140" height="13" fill="#fff"/><path d="${Array.from({ length: 13 }, (_, i) => `M${-60 + i * 10} 22v7`).join('')}" stroke="#2b0714" stroke-width="4"/>${face(0, -2)}`,
+    `<g stroke="#fff04a" stroke-width="5" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => `<path d="M0 -52V-68" transform="rotate(${i * 30} 0 0)"/>`).join('')}</g><path d="M-46 -28Q-74 -26 -54 8Q-46 18 -32 12M46 -28Q74 -26 54 8Q46 18 32 12" stroke="#d9bd1e" stroke-width="8" fill="none"/><path d="M-46 -40H46Q46 24 0 30Q-46 24 -46 -40Z" fill="#fff04a"/><path d="M24 -40H46Q46 24 0 30Q28 14 24 -40Z" fill="#d9bd1e"/><path d="M-8 28H8V42H-8Z" fill="#d9bd1e"/><rect x="-36" y="40" width="72" height="18" rx="3" fill="#8a4f22"/>${face(0, -12)}`
+  ];
+  const portrait = rank => `<g transform="translate(566 346)"><path d="M0 -150L-60 -92M0 -150L60 -92" stroke="#4d0a21" stroke-width="4"/><rect x="-96" y="-96" width="192" height="188" rx="5" fill="#d9bd1e"/><path d="M-96 92L-80 76H80L96 92Z" fill="#a88f10"/><rect x="-80" y="-80" width="160" height="156" fill="#ff9db0"/><path d="M-80 54H80V76H-80Z" fill="#e8657f"/>${become[rank]}</g>`;
+
+  // place: the clungon at the table, or '' for an empty chair
+  const scene = ({ who, you, them, rank }) => `${wall}
+    <g transform="translate(102 264)"><g class="you ${you}">${pallet(you, rank)}</g></g>
+    ${rank >= 0 ? portrait(rank) : ''}
+    ${who ? `<g transform="translate(${who === 'mumblin' ? 440 : 432} ${who === 'mumblin' ? 222 : 236})"><g class="them ${them}">${body[who](them)}</g></g>` : ''}
+    ${cloth}${who ? `<g transform="translate(360 478)">${dish[who]}</g>` : ''}`;
+  const head = id => `<svg viewBox="-10 -40 240 310" aria-hidden="true">${body[id]('glad')}</svg>`;
+  const fruit = `<svg class="fruit" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 12Q20 4 27 2" stroke="#6d3d1a" stroke-width="3" fill="none"/><path d="M20 12Q28 5 35 10Q28 17 20 12Z" fill="#6fb52c"/><path d="M20 12Q8 7 6 21Q7 37 20 36Q33 37 34 21Q32 7 20 12Z" fill="#e0213f"/><path d="M11 20Q12 14 16 14" stroke="#ff9db0" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+  const pin = `<svg class="pin" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 22V38" stroke="#2b0714" stroke-width="3" stroke-linecap="round"/><path d="M10 24Q12 16 15 15V7H25V15Q28 16 30 24Z" fill="#e0213f"/><rect x="12" y="3" width="16" height="6" rx="3" fill="#a8122c"/></svg>`;
+  return { scene, head, fruit, pin };
+})();
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fresh = () => ({ phase: 'title', course: 0, who: '', board: [], exchange: 1, boxUsed: false, mode: 'say', garbled: false, clean: true,
+  youSay: '', themSay: '', tip: '', last: -1, just: [], mood: ['flat', 'flat'], used: {}, heard: [], sore: false, tones: [0, 0, 0, 0], log: [] });
+let S = fresh(), timer = 0, loud = true, fromClick = false;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const G = s => esc(S.garbled ? Engine.garble(s) : s);
+const them = () => CAST[S.who];
+
+// Sound: two voices, a wooden knock and a rubbery wobble.
+let ac;
+function beep(a, b, type, len = .13, when = 0) {
+  if (!loud) return;
+  try {
+    ac ??= new AudioContext(); ac.resume?.();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when;
+    o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + len);
+    g.gain.setValueAtTime(.11, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+  } catch {}
+}
+const sfx = { fact: () => beep(310, 120, 'triangle'), garble: () => { beep(130, 250, 'square', .1); beep(240, 90, 'square', .14, .1); },
+  line: () => [523, 659, 784].forEach((f, i) => beep(f, f, 'triangle', .16, .08 * i)), pin: () => beep(900, 1300, 'sine', .08) };
+
+const LESSONS = ['', 'Pick a square. The row is how you say it, the column is what you bring.',
+  'Fruit hangs low, along the bottom row. It’s worth 2 extra to whoever picks it.',
+  'Three in a row, any direction, is a line of argument. That’s worth 3. Clungons can do it too.',
+  'Not sure? Put a pin in it. The square is held for you and gains 1 each exchange until you circle back.',
+  'Once per dinner you can think outside the box: turn one garble into a fact. The button is, naturally, outside the box.',
+  'Two lines running in parallel are worth 4 more.',
+  'Last exchange. A pin you haven’t circled back to is worth nothing.'];
+
+function tipFor() {
+  if (S.exchange === Engine.EXCHANGES) return LESSONS[7];
+  if (S.course === 0) return LESSONS[S.exchange];
+  const w = them(), n = S.exchange;
+  if (w.habit === 'wheel' && (n === 3 || n === 5)) return 'The wheel turns at the end of this exchange. The outer ring moves one square clockwise.';
+  if (w.habit === 'flip' && n === 4) return 'The Count strikes this exchange. Don’t leave a fact with no fact beside it.';
+  if (w.habit === 'double' && n === 4) return 'The subcommittee meets this exchange: they play twice.';
+  return w.tell;
+}
+
+function seat(id) {
+  const w = CAST[id];
+  Object.assign(S, { phase: 'play', who: id, board: Engine.newBoard(), exchange: 1, mode: 'say', clean: S.garbled, last: -1, just: [], sore: false,
+    used: {}, heard: [], youSay: '', themSay: w.claim, mood: ['flat', 'glad'] });
+  S.tip = tipFor(); sfx.garble(); render('them'); $('desk').scrollTop = 0; focusCell(5);
+}
+const focusCell = i => { if (fromClick) return; document.querySelector(`.cell[data-i="${i}"]`)?.focus({ preventScroll: true }); };
+
+function retort(i, held) {
+  const row = i >> 2, col = i % 4, n = S.used[col] = (S.used[col] ?? -1) + 1;
+  return `${held ? 'To circle back:' : OPENERS[row][(S.exchange + n) % 3]} ${them().facts[col][n % 2]}`;
+}
+const totals = () => [Engine.score(S.board, 1, them().sore), Engine.score(S.board, 2)];
+
+function act(i) {
+  if (S.phase !== 'play') return;
+  const held = S.board[i].o === 3, m = { kind: held ? 'say' : S.mode, i };
+  if (!Engine.legal(S.board, m, S.boxUsed)) {
+    S.tip = S.mode === 'box' ? 'Outside the box: choose one of the blue garbles to turn into a fact.' : S.mode === 'pin' ? 'A pin needs an empty square.' : 'That square is taken. Pick an empty one.';
+    return render();
+  }
+  const before = totals()[0], gain = held ? Engine.pinBonus(S.board[i], S.exchange) : 0;
+  Engine.play(S.board, m, S.exchange);
+  const after = totals()[0];
+  if (m.kind === 'pin') { S.youSay = 'Let’s put a pin in that.'; sfx.pin(); S.tip = 'Pinned. It gains 1 each exchange. Choose it again to circle back.'; }
+  else {
+    S.tones[i >> 2]++;
+    S.youSay = m.kind === 'box' ? 'Thinking outside the box: that was a fact all along.' : retort(i, held);
+    if (m.kind === 'box') S.boxUsed = true;
+    const bits = [];
+    if (held) bits.push(`Circled back for ${gain} extra.`);
+    if (i % 4 === them().sore) { bits.push(S.sore ? 'Sore spot, 1 extra.' : `Sore spot! ${COLS[them().sore]} facts are worth 1 extra here.`); S.sore = true; }
+    if (after.parallel && !before.parallel) bits.push('Parallel arguments, 4 extra.');
+    else if (after.lines.length > before.lines.length) bits.push('Line of argument, 3 extra.');
+    S.tip = bits.join(' ') || `+${after.pts - before.pts}`;
+    (after.lines.length > before.lines.length ? sfx.line : sfx.fact)();
+  }
+  S.mode = 'say'; S.just = [i]; S.last = i; S.mood = ['glad', 'cross']; S.phase = 'them';
+  render('you'); wait();
+}
+function wait() { clearTimeout(timer); timer = setTimeout(reply, S.tip.length > 40 ? 1500 : 1000); }
+
+function reply() {
+  if (S.phase !== 'them') return;
+  const w = them(), lines = totals()[1].lines.length, did = Engine.answer(S.board, w, S.last, S.exchange);
+  const left = w.back.filter(l => !S.heard.includes(l)), line = Engine.pick(left.length ? left : w.back, Math.random);
+  S.heard = left.length > 1 ? [...S.heard, line] : [line];
+  S.themSay = line; S.just = did.filter(d => 'i' in d).map(d => d.i); S.mood = ['cross', 'glad']; sfx.garble();
+  let note = '';
+  for (const d of did) {
+    if (d.kind === 'wheel') { note = 'The wheel has been reinvented. The outer ring moved one square.'; S.just = Engine.RING; }
+    if (d.kind === 'flip') note = 'The Count drained a lonely fact. It’s a garble now.';
+    if (d.kind === 'noflip') note = 'No lonely facts. The Count goes hungry.';
+  }
+  if (did.filter(d => d.kind === 'say').length > 1) note = 'A subcommittee was formed. They played twice.';
+  if (!note && totals()[1].lines.length > lines) note = `${w.name} made a line. That’s 3 to the clungons.`;
+  if (S.exchange >= Engine.EXCHANGES) { S.phase = 'done'; S.tip = note; render('them'); clearTimeout(timer); timer = setTimeout(finish, 1700); return; }
+  S.exchange++; S.phase = 'play';
+  const t = tipFor(); S.tip = note && t !== w.tell ? `${note} ${S.course === 0 ? '' : t}`.trim() : note || t;
+  if (S.course === 0 && S.exchange <= 7) S.tip = t;
+  render('them'); focusCell(S.last);
+}
+
+function finish() {
+  if (S.phase !== 'done') return;
+  const [y, c] = totals(), won = y.pts > c.pts;
+  S.log.push({ who: S.who, you: y.pts, them: c.pts, won, clean: S.clean, board: S.board.map(x => x.o) });
+  S.themSay = won ? them().loses : them().wins; S.youSay = won ? 'I rest my case. It rests on me.' : 'We’ll circle back to this.';
+  S.mood = won ? ['glad', 'cross'] : ['cross', 'glad']; S.phase = 'course'; if (won) sfx.line(); render('them'); toCard();
+}
+const magnimity = () => S.log.reduce((n, l) => n + l.you + (l.won ? 10 : 0) + (l.clean ? 5 : 0), 0);
+function next() {
+  S.course++; S.youSay = S.themSay = '';
+  if (S.course < MENU.length) { S.phase = 'menu'; S.mood = ['flat', 'flat']; }
+  else {
+    S.phase = 'end'; const n = magnimity(), best = +store.get('clungon-best') || 0; S.best = Math.max(best, n); store.set('clungon-best', S.best);
+    S.mood = [S.log.filter(l => l.won).length > 1 ? 'glad' : 'flat', 'flat'];
+  }
+  render(); toCard();
+}
+const toCard = () => { const h = document.querySelector('.card h1,.card h2'); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); } $('desk').scrollTop = 0; if (innerWidth < 900) scrollTo(0, 0); };
+const wins = () => S.log.filter(l => l.won).length;
+const title = () => wins() === 5 ? `The ${TONES[tone()]} ${RANKS[5][0]}` : `The ${TONES[tone()]} ${RANKS[wins()][0]}`;
+const tone = () => S.tones.indexOf(Math.max(...S.tones));
+function shareText() {
+  const sq = ['⬜', '🟧', '🟦', '📌'];
+  const rows = [S.log.slice(0, 3), S.log.slice(3)].map(part => [0, 1, 2, 3].map(r => part.map(l => l.board.slice(r * 4, r * 4 + 4).map(o => sq[o]).join('')).join(' ')).join('\n'));
+  return `Squabble with the Clungons\nI am ${title()}.\nMagnimity ${magnimity()}, ${wins()} of 5 squabbles won\n\n${S.log.map(l => (l.won ? 'Won' : l.you === l.them ? 'Drew' : 'Lost') + ` ${l.you}–${l.them} v ${CAST[l.who].name}`).join('\n')}\n\n${rows.join('\n\n')}`;
+}
+
+function desk() {
+  const d = $('desk');
+  if (S.phase === 'title') return d.innerHTML = `<div class="card"><h1>${G('Squabble with the Clungons')}</h1>
+    <p>${G('Tonight’s dinner is catered to a refined pallet. You are the pallet.')}</p>
+    <p>${G('The other guests are clungons, who are the opposite of a fact. Five courses, one squabble each, on a grid that keeps the score. About five minutes.')}</p>
+    <div class="btns"><button class="main" id="go">Take your seat</button></div></div>`;
+  if (S.phase === 'menu') {
+    const m = MENU[S.course], two = m.who.length > 1;
+    return d.innerHTML = `<div class="card"><h2>${G(m.name)}</h2><p>${G(two ? 'Choose a dish. Each one comes with its own clungon.' : 'No choice here. This one was always coming.')}</p>
+      <div class="pick">${m.who.map(id => `<button data-who="${id}">${Art.head(id)}<b>${G(CAST[id].dish)}</b><span>${G('with ' + CAST[id].name)}</span><span>${G(CAST[id].tell)}</span></button>`).join('')}</div></div>`;
+  }
+  if (S.phase === 'course') {
+    const l = S.log.at(-1), [y, c] = totals(), tie = l.you === l.them;
+    const row = (a, b) => `<li><span>${G(a)}</span><b>${b}</b></li>`;
+    return d.innerHTML = `<div class="card"><h2>${G(l.won ? 'You win the squabble' : tie ? 'You agree to disagree' : `${CAST[l.who].name} wins`)}</h2>
+      <ul class="sums">${row('Your facts', l.you)}${row(CAST[l.who].name + '’s garbles', l.them)}${row('Your lines of argument', y.lines.length)}${l.won ? row('Course won', '+10') : ''}${l.clean ? row('Played entirely garbled', '+5') : ''}${row('Magnimity so far', magnimity())}</ul>
+      <div class="btns"><button class="main" id="next">${S.course === MENU.length - 1 ? 'See what becomes of you' : 'Next course'}</button></div></div>`;
+  }
+  if (S.phase === 'end') {
+    return d.innerHTML = `<div class="card"><h2>${G(title())}</h2><p>${G(RANKS[wins()][1])}</p>
+      <p><b>${G(`Magnimity ${magnimity()}`)}</b>. ${G(magnimity() >= S.best ? 'That’s your best dinner yet.' : `Your best is ${S.best}.`)}</p>
+      <ul class="minis">${S.log.map(l => `<li><div class="mini" aria-hidden="true">${l.board.map(o => `<i class="o${o}"></i>`).join('')}</div>${l.you}–${l.them}</li>`).join('')}</ul>
+      <div class="btns"><button class="main" id="copy">Copy result to share</button><button class="alt" id="again">Dine again</button></div>
+      <p id="copied" role="status"></p><textarea id="share" rows="6" readonly aria-label="Your result, ready to share">${esc(shareText())}</textarea></div>`;
+  }
+  // The squabble itself. The grid is built once per course so the keyboard keeps its place.
+  const [y, c] = totals(), w = them(), your = S.phase === 'play', pinned = S.board.some(x => x.o === 3);
+  if (!d.querySelector('.board')) d.innerHTML = `<div><div class="plates"><div class="plate"><b id="sy"></b><span>${'You'}</span></div><p class="turn"></p><div class="plate c"><b id="sc"></b><span id="cn"></span></div></div>
+    <p id="tip" role="status"></p><div class="board"><button id="box"></button>${COLS.map((_, i) => `<div class="lab col" data-c="${i}"></div>`).join('')}
+    ${ROWS.map((_, r) => `<div class="lab row" data-r="${r}"></div>` + [0, 1, 2, 3].map(k => `<button class="cell" data-i="${r * 4 + k}"></button>`).join('')).join('')}<svg id="lines" aria-hidden="true"></svg></div>
+    <div class="acts"><button id="pin"></button></div></div>`;
+  $('sy').textContent = y.pts; $('sc').textContent = c.pts; $('cn').innerHTML = G(w.name);
+  d.querySelector('.turn').innerHTML = G(`Exchange ${S.exchange} of ${Engine.EXCHANGES}`);
+  $('tip').innerHTML = G(S.tip);
+  d.querySelectorAll('.col').forEach((e, i) => { e.innerHTML = G(COLS[i]); e.classList.toggle('sore', S.sore && i === w.sore); });
+  d.querySelectorAll('.row').forEach((e, i) => { e.innerHTML = G(ROWS[i]); });
+  $('box').innerHTML = S.boxUsed ? 'Box used' : 'Outside the box'; $('box').disabled = S.boxUsed || !S.board.some(x => x.o === 2); $('box').setAttribute('aria-pressed', S.mode === 'box');
+  $('pin').textContent = pinned ? 'Pin placed. Choose it to circle back' : S.mode === 'pin' ? 'Now choose a square to pin' : 'Put a pin in it'; $('pin').disabled = pinned || S.exchange === Engine.EXCHANGES; $('pin').setAttribute('aria-pressed', S.mode === 'pin');
+  d.querySelectorAll('.cell').forEach((e, i) => {
+    const q = S.board[i], can = your && Engine.legal(S.board, { kind: q.o === 3 ? 'say' : S.mode, i }, S.boxUsed), v = q.v + (q.o === 1 && i % 4 === w.sore ? 1 : 0), g = Engine.pinBonus(q, S.exchange);
+    const key = [q.o, q.f, v, g, S.just.includes(i) && S.phase].join();
+    e.className = `cell o${q.o}${S.just.includes(i) ? ' new' : ''}${your && S.mode === 'box' && q.o === 2 ? ' target' : ''}`;
+    e.setAttribute('aria-disabled', !can);
+    e.setAttribute('aria-label', `${ROWS[i >> 2]}, ${COLS[i % 4]}: ${['empty', `your fact, ${v}`, `garble, ${v}`, `your pin, ${g} extra if you circle back`][q.o]}${q.f ? ', fruit' : ''}`);
+    if (e.dataset.key !== key) { e.dataset.key = key; e.innerHTML = q.o === 3 ? `${Art.pin}<span class="num">+${g}</span>` : q.o ? `<span class="num">${v}</span>` : q.f ? Art.fruit : ''; }
+  });
+  drawLines(y.lines, c.lines);
+}
+function drawLines(a, b) {
+  const svg = $('lines'); if (!svg) return;
+  const mid = i => { const e = document.querySelector(`.cell[data-i="${i}"]`); return [e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight / 2]; };
+  svg.innerHTML = [[a, '#6d3d1a'], [b, '#a7bbff']].flatMap(([ls, col]) => ls.map(l => { const [x, y] = mid(l.cells[0]), [p, q] = mid(l.cells[2]); return `<line x1="${x}" y1="${y}" x2="${p}" y2="${q}" stroke="${col}" stroke-opacity=".5"/>`; })).join('');
+}
+
+function render(speaker = '') {
+  // A losing clungon garbles more. With Garble on, everybody does.
+  const losing = S.who && S.board.length ? Math.max(0, Math.min(.5, (totals()[0].pts - totals()[1].pts) / 20)) : 0;
+  $('you').innerHTML = G(S.youSay);
+  $('them').textContent = S.garbled ? Engine.garble(S.themSay) : S.phase === 'play' || S.phase === 'them' ? Engine.garble(S.themSay, losing) : S.themSay;
+  const face = S.phase === 'title' ? 'auntie' : ['menu', 'end'].includes(S.phase) ? '' : S.who;
+  $('art').innerHTML = Art.scene({ who: face, you: S.mood[0], them: S.phase === 'title' ? 'glad' : S.mood[1], rank: S.phase === 'end' ? wins() : -1 });
+  $('scene').className = speaker ? 'say' : ''; if (speaker) document.querySelector('#art .' + speaker)?.classList.add('talking');
+  $('path').innerHTML = MENU.map((m, i) => { const l = S.log[i]; return `<li class="${l ? (l.won ? 'won' : 'lost') : i === S.course && S.phase !== 'title' ? 'now' : ''}" title="${m.name}"><span hidden>${m.name}</span></li>`; }).join('');
+  $('path').setAttribute('aria-label', `Course ${Math.min(S.course + 1, 5)} of 5, ${wins()} won`);
+  $('garble').setAttribute('aria-pressed', S.garbled); $('garble').textContent = S.garbled ? 'Garbled' : 'Garble it'; $('sound').setAttribute('aria-pressed', loud);
+  if (S.phase === 'title') { $('you').innerHTML = G('I was told there would be dinner.'); $('them').innerHTML = G('There won’t be. It’s delicious.'); }
+  if (S.phase === 'end') $('you').innerHTML = G(wins() === 5 ? 'Magnimity was the real dessert.' : 'I came here on a truck. I’ll leave with my head up.');
+  desk();
+}
+
+document.addEventListener('pointerdown', () => { fromClick = true; }, true);
+document.addEventListener('keydown', e => {
+  fromClick = false;
+  const i = document.activeElement?.dataset?.i, step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key];
+  if (i === undefined || !step) return;
+  const j = +i + step; if (j < 0 || j > 15 || (Math.abs(step) === 1 && (j >> 2) !== (+i >> 2))) return;
+  e.preventDefault(); document.querySelector(`.cell[data-i="${j}"]`).focus();
+}, true);
+$('app').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.i) return act(+b.dataset.i);
+  if (b.dataset.who) return seat(b.dataset.who);
+  const mode = m => { if (S.phase !== 'play') return; S.mode = S.mode === m ? 'say' : m; S.tip = S.mode === 'pin' ? 'Choose an empty square. It gains 1 each exchange until you circle back.' : S.mode === 'box' ? 'Choose any blue garble. It becomes your fact. One use per dinner.' : tipFor(); render(); };
+  ({ go: () => seat(MENU[0].who[0]), next, pin: () => mode('pin'), box: () => mode('box'),
+    garble: () => { S.garbled = !S.garbled; if (!S.garbled) S.clean = false; render(); },
+    sound: () => { loud = !loud; store.set('clungon-sound', loud ? 'on' : 'off'); render(); },
+    rules: () => $('help').showModal(),
+    again: () => { const g = S.garbled; S = fresh(); S.garbled = g; render(); toCard(); },
+    copy: async () => { try { await navigator.clipboard.writeText(shareText()); $('copied').textContent = 'Copied. Paste it next to the link to this page.'; } catch { $('share').focus(); $('share').select(); $('copied').textContent = 'Your browser blocked copying. The text is selected, so copy it from here.'; } }
+  })[b.id]?.();
+});
+const ro = new ResizeObserver(() => { if (document.querySelector('.board')) { const [y, c] = totals(); drawLines(y.lines, c.lines); } }); ro.observe($('desk'));
+
+// Keep a dinner in progress across a page update.
+function start(saved) {
+  if (saved?.phase) S = { ...fresh(), ...saved };
+  loud = store.get('clungon-sound') !== 'off';
+  render(); if (S.phase === 'them') wait(); if (S.phase === 'done') timer = setTimeout(finish, 900);
+}
+const hot = window.claude?.hot; hot?.snapshot?.(() => S);
+if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+}
+</script></body></html>

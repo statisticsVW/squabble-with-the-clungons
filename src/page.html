@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Squabble with the Clungons</title>
+<meta name="claude:search" content="A short comic strategy game. You are a refined wooden pallet at a five-course dinner, answering absurd clungons with facts on a four by four grid that is also the scoreboard. Make lines of three, put a pin in squares and circle back, choose between dishes, and copy a result to share. Illustrated dinner table in beetroot, pink and blue. Like tic-tac-toe crossed with a debate.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{color-scheme:light;margin:0;background:#ffe1e8;color:#2b0714;font:16px/1.45 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+h1,h2,.num,.plate b,.brand{font-family:"Bagel Fat One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;font-weight:400;line-height:1.05;margin:0}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:8px 14px}
+button:focus-visible{outline:4px solid #3350f0;outline-offset:2px}
+button:disabled{cursor:default}
+#app{min-height:100%;display:flex;flex-direction:column}
+header{background:#4d0a21;color:#ffe1e8;display:flex;align-items:center;gap:8px 14px;padding:6px max(16px,2vw);flex-wrap:wrap}
+.brand{font-size:19px;margin-right:auto}
+header button{background:#7d1538;min-height:44px;padding:6px 12px;font-size:15px}
+header button[aria-pressed=true]{background:#fff04a;color:#2b0714}
+#path{display:flex;gap:7px;list-style:none;margin:0;padding:0}
+#path li{width:13px;height:13px;border-radius:50%;background:#7d1538}
+#path .now{background:#ffe1e8}#path .won{background:#e6aa62}#path .lost{background:#5f7dff}
+main{flex:1;display:flex;flex-direction:column}
+#scene{background:repeating-linear-gradient(90deg,#7d1538 0 42px,#8d1d44 42px 84px);overflow:hidden;display:flex;flex-direction:column}
+#talk{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px max(16px,2vw) 0;align-items:end;min-height:124px;position:relative;z-index:1}
+#talk p{background:#fff;border-radius:14px;padding:9px 12px;position:relative;line-height:1.35;font-size:clamp(15px,1.4vw,18px)}
+#talk p:empty{visibility:hidden}
+#talk p::after{content:"";position:absolute;top:calc(100% - 1px);left:42%;border:9px solid transparent;border-top:13px solid #fff;border-bottom:0}
+#art{width:100%;height:clamp(150px,25vh,300px);display:block;overflow:visible}
+#desk{position:relative;z-index:1;margin-top:-2px;background:#ffe1e8;padding:6px 16px 18px;display:flex;flex-direction:column;align-items:center}
+#desk>div{width:100%;max-width:560px}
+.plates{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.plate{display:flex;align-items:center;gap:8px;font-weight:700}
+.plate b{font-size:32px;min-width:52px;text-align:center;border-radius:10px;padding:5px 8px;background:#e6aa62}
+.plate.c{flex-direction:row-reverse;text-align:right}.plate.c b{background:#3350f0;color:#fff}
+.turn{font-size:15px;text-align:center;flex:none}
+#tip{min-height:46px;margin:8px 0;font-size:16px;display:flex;align-items:center;justify-content:center;text-align:center;text-wrap:balance}
+.board{display:grid;grid-template-columns:76px repeat(4,1fr);gap:6px;position:relative}
+.board .lab{font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+.board .row{justify-content:flex-end;padding-right:4px}
+.board .sore{background:#e0213f;color:#fff;border-radius:8px}
+#box{min-height:48px;padding:3px;font-size:13px;line-height:1.1;border:3px dashed #2b0714;background:#ffe1e8;font-weight:700}
+#box[aria-pressed=true]{background:#fff04a}#box:disabled{opacity:.4}
+.cell{height:clamp(48px,8.6vh,82px);padding:0;background:#fff;border-radius:10px;position:relative;display:grid;place-items:center;box-shadow:inset 0 -4px 0 #f3bccb}
+.cell:hover:not([aria-disabled=true]){background:#fffbd0}
+.cell[aria-disabled=true]{cursor:default}
+.cell svg{height:66%;max-width:80%}
+.cell .num{font-size:clamp(22px,3.4vh,32px)}
+.cell.o1{background:#e6aa62;box-shadow:inset 0 -5px 0 #b87535,inset 0 4px 0 #f8cf94}
+.cell.o2{background:#3350f0;color:#fff;border-radius:46% 54% 50% 50%/52% 48% 56% 44%;box-shadow:inset 0 -6px 0 #2238b5}
+.cell.o3{background:#ffc3cf}.cell.o3 .num{position:absolute;right:5px;bottom:4px;font-size:18px}
+.cell.target{outline:4px solid #e0213f;outline-offset:-1px}
+.cell.new{animation:pop .32s ease-out}
+#lines{position:absolute;pointer-events:none;inset:0;width:100%;height:100%;z-index:2}
+#lines line{stroke-width:7;stroke-linecap:round}
+.acts{display:flex;gap:10px;margin-top:12px;align-items:center}
+.acts button,.main{background:#2b0714;color:#ffe1e8;font-weight:700}
+.acts button{flex:1}.acts button[aria-pressed=true]{background:#fff04a;color:#2b0714}.acts button:disabled{opacity:.4}
+.main{background:#e0213f;color:#fff;font-size:18px;padding:12px 24px;min-height:52px}
+.main:hover{background:#bd1431}
+.card{padding:14px 0;display:grid;gap:14px;justify-items:start}
+.card h1{font-size:clamp(34px,5vw,52px)}.card h2{font-size:clamp(28px,4vw,40px)}
+.card p{max-width:62ch}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;width:100%}
+.pick button{background:#fff;text-align:left;padding:12px;display:grid;gap:5px;align-content:start;box-shadow:inset 0 -5px 0 #f3bccb}
+.pick button:hover{background:#fffbd0}
+.pick svg{height:110px;width:100%}.pick b{font-size:19px;line-height:1.15}
+.sums{display:grid;gap:5px;width:100%;list-style:none;padding:0;margin:0}
+.sums li{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #f3bccb;padding-bottom:5px}
+.sums b{font-variant-numeric:tabular-nums}
+.minis{display:flex;flex-wrap:wrap;gap:12px;list-style:none;margin:0;padding:0}
+.minis li{display:grid;gap:4px;justify-items:center;font-size:14px;font-weight:700}
+.mini{display:grid;grid-template-columns:repeat(4,14px);gap:2px}
+.mini i{height:14px;border-radius:3px;background:#fff}.mini .o1{background:#d08a3c}.mini .o2{background:#3350f0}.mini .o3{background:#e0213f}
+.btns{display:flex;flex-wrap:wrap;gap:10px}.btns .alt{background:#2b0714;color:#ffe1e8;font-weight:700;min-height:52px}
+textarea{width:100%;font:16px/1.4 "Atkinson Hyperlegible",Verdana,sans-serif;border:2px solid #2b0714;border-radius:10px;padding:10px;background:#fff;color:#2b0714;resize:vertical}
+dialog{border:0;border-radius:16px;padding:22px;max-width:min(560px,calc(100vw - 32px));background:#fff;color:#2b0714}
+dialog::backdrop{background:#2b0714cc}
+dialog h2{font-size:30px}dialog ul{padding-left:20px;display:grid;gap:8px}
+@keyframes pop{from{transform:scale(.5)}60%{transform:scale(1.1)}}
+@keyframes bob{50%{transform:translateY(-9px)}}
+.say .you.talking,.say .them.talking{animation:bob .32s 2}
+@media(min-width:900px){
+ #app{height:100%}main{flex-direction:row;min-height:0}
+ #scene{flex:1.15;min-height:0}#talk{padding-top:22px;min-height:150px}#art{flex:1;height:auto;min-height:0}
+ #desk{flex:1;margin:0;overflow:auto;padding:20px 28px;justify-content:safe center}
+ .board{grid-template-columns:88px repeat(4,1fr);gap:8px}.cell{height:clamp(48px,11vh,98px)}.board .lab{font-size:15px}
+}
+@media(max-width:480px){#talk{min-height:108px;padding-top:8px}#talk p{padding:7px 10px;line-height:1.28}#art{height:clamp(96px,20vh,180px)}#desk{padding-top:2px}.plate b{font-size:26px}#tip{margin:4px 0;font-size:15px;line-height:1.3;min-height:60px}.cell{height:clamp(44px,6.9vh,66px)}#box{min-height:44px}.acts{margin-top:8px}.brand{font-size:17px;flex-basis:100%;display:none}.board{grid-template-columns:66px repeat(4,1fr);gap:5px}.board .lab{font-size:13px}#path{margin-right:auto}header button{padding:6px 10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div id="app">
+<header><span class="brand">Squabble with the Clungons</span><ol id="path"></ol>
+<button id="garble" aria-pressed="false">Garble it</button><button id="sound" aria-pressed="true">Sound</button><button id="rules">Rules</button></header>
+<main><section id="scene" aria-label="The dinner table"><div id="talk" aria-live="polite"><p id="you"></p><p id="them"></p></div>
+<svg id="art" viewBox="0 0 720 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></section>
+<section id="desk" aria-label="The grid"></section></main></div>
+<dialog id="help" aria-labelledby="helpt"><h2 id="helpt">How to squabble</h2><ul>
+<li>Pick a square. The row is how you say it, the column is what you bring. Each fact is worth 1. Then the clungon takes a square with a garble.</li>
+<li>Three in a row, any direction, is a line of argument: 3 extra. Four in a row counts as two lines. Two lines in parallel: 4 more.</li>
+<li>Fruit hangs low, in the bottom row. It’s worth 2 extra to whoever picks it.</li>
+<li>Every clungon has a sore spot, one column where your facts are worth 1 more. Listen to what they ask you not to bring.</li>
+<li>Put a pin in a square to hold it. It gains 1 each exchange until you circle back and say it. A pin you forget is worth nothing.</li>
+<li>Once per dinner, think outside the box: turn any garble into a fact.</li>
+<li>Seven exchanges a course. Win a course for 10 extra magnimity. Play a whole course garbled for 5 more.</li></ul>
+<form method="dialog"><button class="main">Back to dinner</button></form></dialog>
+<script>
+/*ENGINE*/
+/*CAST*/
+/*ART*/
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fresh = () => ({ phase: 'title', course: 0, who: '', board: [], exchange: 1, boxUsed: false, mode: 'say', garbled: false, clean: true,
+  youSay: '', themSay: '', tip: '', last: -1, just: [], mood: ['flat', 'flat'], used: {}, heard: [], sore: false, tones: [0, 0, 0, 0], log: [] });
+let S = fresh(), timer = 0, loud = true, fromClick = false;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const G = s => esc(S.garbled ? Engine.garble(s) : s);
+const them = () => CAST[S.who];
+
+// Sound: two voices, a wooden knock and a rubbery wobble.
+let ac;
+function beep(a, b, type, len = .13, when = 0) {
+  if (!loud) return;
+  try {
+    ac ??= new AudioContext(); ac.resume?.();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when;
+    o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + len);
+    g.gain.setValueAtTime(.11, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+  } catch {}
+}
+const sfx = { fact: () => beep(310, 120, 'triangle'), garble: () => { beep(130, 250, 'square', .1); beep(240, 90, 'square', .14, .1); },
+  line: () => [523, 659, 784].forEach((f, i) => beep(f, f, 'triangle', .16, .08 * i)), pin: () => beep(900, 1300, 'sine', .08) };
+
+const LESSONS = ['', 'Pick a square. The row is how you say it, the column is what you bring.',
+  'Fruit hangs low, along the bottom row. It’s worth 2 extra to whoever picks it.',
+  'Three in a row, any direction, is a line of argument. That’s worth 3. Clungons can do it too.',
+  'Not sure? Put a pin in it. The square is held for you and gains 1 each exchange until you circle back.',
+  'Once per dinner you can think outside the box: turn one garble into a fact. The button is, naturally, outside the box.',
+  'Two lines running in parallel are worth 4 more.',
+  'Last exchange. A pin you haven’t circled back to is worth nothing.'];
+
+function tipFor() {
+  if (S.exchange === Engine.EXCHANGES) return LESSONS[7];
+  if (S.course === 0) return LESSONS[S.exchange];
+  const w = them(), n = S.exchange;
+  if (w.habit === 'wheel' && (n === 3 || n === 5)) return 'The wheel turns at the end of this exchange. The outer ring moves one square clockwise.';
+  if (w.habit === 'flip' && n === 4) return 'The Count strikes this exchange. Don’t leave a fact with no fact beside it.';
+  if (w.habit === 'double' && n === 4) return 'The subcommittee meets this exchange: they play twice.';
+  return w.tell;
+}
+
+function seat(id) {
+  const w = CAST[id];
+  Object.assign(S, { phase: 'play', who: id, board: Engine.newBoard(), exchange: 1, mode: 'say', clean: S.garbled, last: -1, just: [], sore: false,
+    used: {}, heard: [], youSay: '', themSay: w.claim, mood: ['flat', 'glad'] });
+  S.tip = tipFor(); sfx.garble(); render('them'); $('desk').scrollTop = 0; focusCell(5);
+}
+const focusCell = i => { if (fromClick) return; document.querySelector(`.cell[data-i="${i}"]`)?.focus({ preventScroll: true }); };
+
+function retort(i, held) {
+  const row = i >> 2, col = i % 4, n = S.used[col] = (S.used[col] ?? -1) + 1;
+  return `${held ? 'To circle back:' : OPENERS[row][(S.exchange + n) % 3]} ${them().facts[col][n % 2]}`;
+}
+const totals = () => [Engine.score(S.board, 1, them().sore), Engine.score(S.board, 2)];
+
+function act(i) {
+  if (S.phase !== 'play') return;
+  const held = S.board[i].o === 3, m = { kind: held ? 'say' : S.mode, i };
+  if (!Engine.legal(S.board, m, S.boxUsed)) {
+    S.tip = S.mode === 'box' ? 'Outside the box: choose one of the blue garbles to turn into a fact.' : S.mode === 'pin' ? 'A pin needs an empty square.' : 'That square is taken. Pick an empty one.';
+    return render();
+  }
+  const before = totals()[0], gain = held ? Engine.pinBonus(S.board[i], S.exchange) : 0;
+  Engine.play(S.board, m, S.exchange);
+  const after = totals()[0];
+  if (m.kind === 'pin') { S.youSay = 'Let’s put a pin in that.'; sfx.pin(); S.tip = 'Pinned. It gains 1 each exchange. Choose it again to circle back.'; }
+  else {
+    S.tones[i >> 2]++;
+    S.youSay = m.kind === 'box' ? 'Thinking outside the box: that was a fact all along.' : retort(i, held);
+    if (m.kind === 'box') S.boxUsed = true;
+    const bits = [];
+    if (held) bits.push(`Circled back for ${gain} extra.`);
+    if (i % 4 === them().sore) { bits.push(S.sore ? 'Sore spot, 1 extra.' : `Sore spot! ${COLS[them().sore]} facts are worth 1 extra here.`); S.sore = true; }
+    if (after.parallel && !before.parallel) bits.push('Parallel arguments, 4 extra.');
+    else if (after.lines.length > before.lines.length) bits.push('Line of argument, 3 extra.');
+    S.tip = bits.join(' ') || `+${after.pts - before.pts}`;
+    (after.lines.length > before.lines.length ? sfx.line : sfx.fact)();
+  }
+  S.mode = 'say'; S.just = [i]; S.last = i; S.mood = ['glad', 'cross']; S.phase = 'them';
+  render('you'); wait();
+}
+function wait() { clearTimeout(timer); timer = setTimeout(reply, S.tip.length > 40 ? 1500 : 1000); }
+
+function reply() {
+  if (S.phase !== 'them') return;
+  const w = them(), lines = totals()[1].lines.length, did = Engine.answer(S.board, w, S.last, S.exchange);
+  const left = w.back.filter(l => !S.heard.includes(l)), line = Engine.pick(left.length ? left : w.back, Math.random);
+  S.heard = left.length > 1 ? [...S.heard, line] : [line];
+  S.themSay = line; S.just = did.filter(d => 'i' in d).map(d => d.i); S.mood = ['cross', 'glad']; sfx.garble();
+  let note = '';
+  for (const d of did) {
+    if (d.kind === 'wheel') { note = 'The wheel has been reinvented. The outer ring moved one square.'; S.just = Engine.RING; }
+    if (d.kind === 'flip') note = 'The Count drained a lonely fact. It’s a garble now.';
+    if (d.kind === 'noflip') note = 'No lonely facts. The Count goes hungry.';
+  }
+  if (did.filter(d => d.kind === 'say').length > 1) note = 'A subcommittee was formed. They played twice.';
+  if (!note && totals()[1].lines.length > lines) note = `${w.name} made a line. That’s 3 to the clungons.`;
+  if (S.exchange >= Engine.EXCHANGES) { S.phase = 'done'; S.tip = note; render('them'); clearTimeout(timer); timer = setTimeout(finish, 1700); return; }
+  S.exchange++; S.phase = 'play';
+  const t = tipFor(); S.tip = note && t !== w.tell ? `${note} ${S.course === 0 ? '' : t}`.trim() : note || t;
+  if (S.course === 0 && S.exchange <= 7) S.tip = t;
+  render('them'); focusCell(S.last);
+}
+
+function finish() {
+  if (S.phase !== 'done') return;
+  const [y, c] = totals(), won = y.pts > c.pts;
+  S.log.push({ who: S.who, you: y.pts, them: c.pts, won, clean: S.clean, board: S.board.map(x => x.o) });
+  S.themSay = won ? them().loses : them().wins; S.youSay = won ? 'I rest my case. It rests on me.' : 'We’ll circle back to this.';
+  S.mood = won ? ['glad', 'cross'] : ['cross', 'glad']; S.phase = 'course'; if (won) sfx.line(); render('them'); toCard();
+}
+const magnimity = () => S.log.reduce((n, l) => n + l.you + (l.won ? 10 : 0) + (l.clean ? 5 : 0), 0);
+function next() {
+  S.course++; S.youSay = S.themSay = '';
+  if (S.course < MENU.length) { S.phase = 'menu'; S.mood = ['flat', 'flat']; }
+  else {
+    S.phase = 'end'; const n = magnimity(), best = +store.get('clungon-best') || 0; S.best = Math.max(best, n); store.set('clungon-best', S.best);
+    S.mood = [S.log.filter(l => l.won).length > 1 ? 'glad' : 'flat', 'flat'];
+  }
+  render(); toCard();
+}
+const toCard = () => { const h = document.querySelector('.card h1,.card h2'); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); } $('desk').scrollTop = 0; if (innerWidth < 900) scrollTo(0, 0); };
+const wins = () => S.log.filter(l => l.won).length;
+const title = () => wins() === 5 ? `The ${TONES[tone()]} ${RANKS[5][0]}` : `The ${TONES[tone()]} ${RANKS[wins()][0]}`;
+const tone = () => S.tones.indexOf(Math.max(...S.tones));
+function shareText() {
+  const sq = ['⬜', '🟧', '🟦', '📌'];
+  const rows = [S.log.slice(0, 3), S.log.slice(3)].map(part => [0, 1, 2, 3].map(r => part.map(l => l.board.slice(r * 4, r * 4 + 4).map(o => sq[o]).join('')).join(' ')).join('\n'));
+  return `Squabble with the Clungons\nI am ${title()}.\nMagnimity ${magnimity()}, ${wins()} of 5 squabbles won\n\n${S.log.map(l => (l.won ? 'Won' : l.you === l.them ? 'Drew' : 'Lost') + ` ${l.you}–${l.them} v ${CAST[l.who].name}`).join('\n')}\n\n${rows.join('\n\n')}`;
+}
+
+function desk() {
+  const d = $('desk');
+  if (S.phase === 'title') return d.innerHTML = `<div class="card"><h1>${G('Squabble with the Clungons')}</h1>
+    <p>${G('Tonight’s dinner is catered to a refined pallet. You are the pallet.')}</p>
+    <p>${G('The other guests are clungons, who are the opposite of a fact. Five courses, one squabble each, on a grid that keeps the score. About five minutes.')}</p>
+    <div class="btns"><button class="main" id="go">Take your seat</button></div></div>`;
+  if (S.phase === 'menu') {
+    const m = MENU[S.course], two = m.who.length > 1;
+    return d.innerHTML = `<div class="card"><h2>${G(m.name)}</h2><p>${G(two ? 'Choose a dish. Each one comes with its own clungon.' : 'No choice here. This one was always coming.')}</p>
+      <div class="pick">${m.who.map(id => `<button data-who="${id}">${Art.head(id)}<b>${G(CAST[id].dish)}</b><span>${G('with ' + CAST[id].name)}</span><span>${G(CAST[id].tell)}</span></button>`).join('')}</div></div>`;
+  }
+  if (S.phase === 'course') {
+    const l = S.log.at(-1), [y, c] = totals(), tie = l.you === l.them;
+    const row = (a, b) => `<li><span>${G(a)}</span><b>${b}</b></li>`;
+    return d.innerHTML = `<div class="card"><h2>${G(l.won ? 'You win the squabble' : tie ? 'You agree to disagree' : `${CAST[l.who].name} wins`)}</h2>
+      <ul class="sums">${row('Your facts', l.you)}${row(CAST[l.who].name + '’s garbles', l.them)}${row('Your lines of argument', y.lines.length)}${l.won ? row('Course won', '+10') : ''}${l.clean ? row('Played entirely garbled', '+5') : ''}${row('Magnimity so far', magnimity())}</ul>
+      <div class="btns"><button class="main" id="next">${S.course === MENU.length - 1 ? 'See what becomes of you' : 'Next course'}</button></div></div>`;
+  }
+  if (S.phase === 'end') {
+    return d.innerHTML = `<div class="card"><h2>${G(title())}</h2><p>${G(RANKS[wins()][1])}</p>
+      <p><b>${G(`Magnimity ${magnimity()}`)}</b>. ${G(magnimity() >= S.best ? 'That’s your best dinner yet.' : `Your best is ${S.best}.`)}</p>
+      <ul class="minis">${S.log.map(l => `<li><div class="mini" aria-hidden="true">${l.board.map(o => `<i class="o${o}"></i>`).join('')}</div>${l.you}–${l.them}</li>`).join('')}</ul>
+      <div class="btns"><button class="main" id="copy">Copy result to share</button><button class="alt" id="again">Dine again</button></div>
+      <p id="copied" role="status"></p><textarea id="share" rows="6" readonly aria-label="Your result, ready to share">${esc(shareText())}</textarea></div>`;
+  }
+  // The squabble itself. The grid is built once per course so the keyboard keeps its place.
+  const [y, c] = totals(), w = them(), your = S.phase === 'play', pinned = S.board.some(x => x.o === 3);
+  if (!d.querySelector('.board')) d.innerHTML = `<div><div class="plates"><div class="plate"><b id="sy"></b><span>${'You'}</span></div><p class="turn"></p><div class="plate c"><b id="sc"></b><span id="cn"></span></div></div>
+    <p id="tip" role="status"></p><div class="board"><button id="box"></button>${COLS.map((_, i) => `<div class="lab col" data-c="${i}"></div>`).join('')}
+    ${ROWS.map((_, r) => `<div class="lab row" data-r="${r}"></div>` + [0, 1, 2, 3].map(k => `<button class="cell" data-i="${r * 4 + k}"></button>`).join('')).join('')}<svg id="lines" aria-hidden="true"></svg></div>
+    <div class="acts"><button id="pin"></button></div></div>`;
+  $('sy').textContent = y.pts; $('sc').textContent = c.pts; $('cn').innerHTML = G(w.name);
+  d.querySelector('.turn').innerHTML = G(`Exchange ${S.exchange} of ${Engine.EXCHANGES}`);
+  $('tip').innerHTML = G(S.tip);
+  d.querySelectorAll('.col').forEach((e, i) => { e.innerHTML = G(COLS[i]); e.classList.toggle('sore', S.sore && i === w.sore); });
+  d.querySelectorAll('.row').forEach((e, i) => { e.innerHTML = G(ROWS[i]); });
+  $('box').innerHTML = S.boxUsed ? 'Box used' : 'Outside the box'; $('box').disabled = S.boxUsed || !S.board.some(x => x.o === 2); $('box').setAttribute('aria-pressed', S.mode === 'box');
+  $('pin').textContent = pinned ? 'Pin placed. Choose it to circle back' : S.mode === 'pin' ? 'Now choose a square to pin' : 'Put a pin in it'; $('pin').disabled = pinned || S.exchange === Engine.EXCHANGES; $('pin').setAttribute('aria-pressed', S.mode === 'pin');
+  d.querySelectorAll('.cell').forEach((e, i) => {
+    const q = S.board[i], can = your && Engine.legal(S.board, { kind: q.o === 3 ? 'say' : S.mode, i }, S.boxUsed), v = q.v + (q.o === 1 && i % 4 === w.sore ? 1 : 0), g = Engine.pinBonus(q, S.exchange);
+    const key = [q.o, q.f, v, g, S.just.includes(i) && S.phase].join();
+    e.className = `cell o${q.o}${S.just.includes(i) ? ' new' : ''}${your && S.mode === 'box' && q.o === 2 ? ' target' : ''}`;
+    e.setAttribute('aria-disabled', !can);
+    e.setAttribute('aria-label', `${ROWS[i >> 2]}, ${COLS[i % 4]}: ${['empty', `your fact, ${v}`, `garble, ${v}`, `your pin, ${g} extra if you circle back`][q.o]}${q.f ? ', fruit' : ''}`);
+    if (e.dataset.key !== key) { e.dataset.key = key; e.innerHTML = q.o === 3 ? `${Art.pin}<span class="num">+${g}</span>` : q.o ? `<span class="num">${v}</span>` : q.f ? Art.fruit : ''; }
+  });
+  drawLines(y.lines, c.lines);
+}
+function drawLines(a, b) {
+  const svg = $('lines'); if (!svg) return;
+  const mid = i => { const e = document.querySelector(`.cell[data-i="${i}"]`); return [e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight / 2]; };
+  svg.innerHTML = [[a, '#6d3d1a'], [b, '#a7bbff']].flatMap(([ls, col]) => ls.map(l => { const [x, y] = mid(l.cells[0]), [p, q] = mid(l.cells[2]); return `<line x1="${x}" y1="${y}" x2="${p}" y2="${q}" stroke="${col}" stroke-opacity=".5"/>`; })).join('');
+}
+
+function render(speaker = '') {
+  // A losing clungon garbles more. With Garble on, everybody does.
+  const losing = S.who && S.board.length ? Math.max(0, Math.min(.5, (totals()[0].pts - totals()[1].pts) / 20)) : 0;
+  $('you').innerHTML = G(S.youSay);
+  $('them').textContent = S.garbled ? Engine.garble(S.themSay) : S.phase === 'play' || S.phase === 'them' ? Engine.garble(S.themSay, losing) : S.themSay;
+  const face = S.phase === 'title' ? 'auntie' : ['menu', 'end'].includes(S.phase) ? '' : S.who;
+  $('art').innerHTML = Art.scene({ who: face, you: S.mood[0], them: S.phase === 'title' ? 'glad' : S.mood[1], rank: S.phase === 'end' ? wins() : -1 });
+  $('scene').className = speaker ? 'say' : ''; if (speaker) document.querySelector('#art .' + speaker)?.classList.add('talking');
+  $('path').innerHTML = MENU.map((m, i) => { const l = S.log[i]; return `<li class="${l ? (l.won ? 'won' : 'lost') : i === S.course && S.phase !== 'title' ? 'now' : ''}" title="${m.name}"><span hidden>${m.name}</span></li>`; }).join('');
+  $('path').setAttribute('aria-label', `Course ${Math.min(S.course + 1, 5)} of 5, ${wins()} won`);
+  $('garble').setAttribute('aria-pressed', S.garbled); $('garble').textContent = S.garbled ? 'Garbled' : 'Garble it'; $('sound').setAttribute('aria-pressed', loud);
+  if (S.phase === 'title') { $('you').innerHTML = G('I was told there would be dinner.'); $('them').innerHTML = G('There won’t be. It’s delicious.'); }
+  if (S.phase === 'end') $('you').innerHTML = G(wins() === 5 ? 'Magnimity was the real dessert.' : 'I came here on a truck. I’ll leave with my head up.');
+  desk();
+}
+
+document.addEventListener('pointerdown', () => { fromClick = true; }, true);
+document.addEventListener('keydown', e => {
+  fromClick = false;
+  const i = document.activeElement?.dataset?.i, step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key];
+  if (i === undefined || !step) return;
+  const j = +i + step; if (j < 0 || j > 15 || (Math.abs(step) === 1 && (j >> 2) !== (+i >> 2))) return;
+  e.preventDefault(); document.querySelector(`.cell[data-i="${j}"]`).focus();
+}, true);
+$('app').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.i) return act(+b.dataset.i);
+  if (b.dataset.who) return seat(b.dataset.who);
+  const mode = m => { if (S.phase !== 'play') return; S.mode = S.mode === m ? 'say' : m; S.tip = S.mode === 'pin' ? 'Choose an empty square. It gains 1 each exchange until you circle back.' : S.mode === 'box' ? 'Choose any blue garble. It becomes your fact. One use per dinner.' : tipFor(); render(); };
+  ({ go: () => seat(MENU[0].who[0]), next, pin: () => mode('pin'), box: () => mode('box'),
+    garble: () => { S.garbled = !S.garbled; if (!S.garbled) S.clean = false; render(); },
+    sound: () => { loud = !loud; store.set('clungon-sound', loud ? 'on' : 'off'); render(); },
+    rules: () => $('help').showModal(),
+    again: () => { const g = S.garbled; S = fresh(); S.garbled = g; render(); toCard(); },
+    copy: async () => { try { await navigator.clipboard.writeText(shareText()); $('copied').textContent = 'Copied. Paste it next to the link to this page.'; } catch { $('share').focus(); $('share').select(); $('copied').textContent = 'Your browser blocked copying. The text is selected, so copy it from here.'; } }
+  })[b.id]?.();
+});
+const ro = new ResizeObserver(() => { if (document.querySelector('.board')) { const [y, c] = totals(); drawLines(y.lines, c.lines); } }); ro.observe($('desk'));
+
+// Keep a dinner in progress across a page update.
+function start(saved) {
+  if (saved?.phase) S = { ...fresh(), ...saved };
+  loud = store.get('clungon-sound') !== 'off';
+  render(); if (S.phase === 'them') wait(); if (S.phase === 'done') timer = setTimeout(finish, 900);
+}
+const hot = window.claude?.hot; hot?.snapshot?.(() => S);
+if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+}
+</script></body></html>

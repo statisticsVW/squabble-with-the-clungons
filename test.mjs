@@ -1,0 +1,27 @@
+// Rule checks. Run: node test.mjs
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const src = ['engine', 'cast'].map(f => readFileSync(new URL(`src/${f}.js`, import.meta.url), 'utf8')).join('\n');
+const { Engine: E, CAST, MENU, RANKS, COLS } = new Function(src + ';return {Engine,CAST,MENU,RANKS,COLS}')();
+const blank = () => Array.from({ length: 16 }, () => ({ o: 0, f: 0, v: 0, t: 0 }));
+const put = (is, who = 1) => { const b = blank(); is.forEach(i => E.claim(b, i, who)); return b; };
+let n = 0; const ok = (name, f) => { f(); n++; console.log('ok  ' + name); };
+ok('there are 24 possible lines of three', () => assert.equal(E.LINES.length, 24));
+ok('a line of three is 3 squares + 3', () => assert.equal(E.score(put([0, 1, 2]), 1, 3).pts, 6));
+ok('both diagonals count', () => { assert.equal(E.score(put([0, 5, 10]), 1, 3).lines.length, 1); assert.equal(E.score(put([3, 6, 9]), 1, 0).lines.length, 1); });
+ok('lines do not wrap around the edge', () => assert.equal(E.score(put([2, 3, 4]), 1, 1).lines.length, 0));
+ok('four in a row is two lines, not parallel', () => { const s = E.score(put([0, 1, 2, 3]), 2 - 1, 9); assert.equal(s.lines.length, 2); assert.equal(s.parallel, false); assert.equal(s.pts, 10); });
+ok('two parallel lines earn 4 more', () => { const s = E.score(put([0, 1, 2, 8, 9, 10]), 1, 9); assert.ok(s.parallel); assert.equal(s.pts, 16); });
+ok('crossing lines are not parallel', () => assert.equal(E.score(put([0, 1, 2, 4, 8]), 1, 9).parallel, false));
+ok('sore spot pays you, never the clungon', () => { assert.equal(E.score(put([0]), 1, 0).pts, 2); assert.equal(E.score(put([0], 2), 2).pts, 1); });
+ok('fruit hangs low: two, bottom row, worth 2 extra', () => { for (let k = 0; k < 500; k++) { const b = E.newBoard(), f = b.map((c, i) => c.f ? i : -1).filter(i => i >= 0); assert.equal(f.length, 2); assert.ok(f.every(i => i > 11)); E.claim(b, f[0], 1); assert.equal(b[f[0]].v, 3); } });
+ok('a pin grows by 1 each exchange, and scores nothing until circled back', () => { const b = blank(); E.play(b, { kind: 'pin', i: 5 }, 2); assert.equal(E.score(b, 1, 9).pts, 0); E.play(b, { kind: 'say', i: 5 }, 6); assert.equal(E.score(b, 1, 9).pts, 5); });
+ok('one pin at a time, and clungons never take it', () => { const b = blank(); E.play(b, { kind: 'pin', i: 5 }, 1); assert.equal(E.legal(b, { kind: 'pin', i: 6 }), false); for (const w of Object.values(CAST)) for (let k = 0; k < 200; k++) assert.notEqual(E.clungonPick(b, w, 10), 5); });
+ok('outside the box: garbles only, once', () => { const b = put([3], 2); assert.ok(E.legal(b, { kind: 'box', i: 3 }, false)); assert.ok(!E.legal(b, { kind: 'box', i: 3 }, true)); assert.ok(!E.legal(b, { kind: 'box', i: 0 }, false)); E.play(b, { kind: 'box', i: 3 }, 1); assert.equal(b[3].o, 1); });
+ok('the wheel turns the outer ring one clockwise and loses nothing', () => { const b = put([0]); E.claim(b, 5, 1); E.answer(b, { ...CAST.wheel, block: 0, fog: 0 }, 0, 3); assert.equal(b[1].o, 1); assert.equal(b[5].o, 1); assert.equal(b.filter(c => c.o === 1).length, 2); });
+ok('the Count takes only lonely facts', () => { const a = put([0, 1]); E.answer(a, CAST.count, 0, 4); assert.equal(a[0].o + a[1].o, 2); const b = put([0]); E.answer(b, CAST.count, 0, 4); assert.equal(b[0].o, 2); });
+ok('the Committee plays twice on 4 only', () => { const a = blank(); E.answer(a, CAST.committee, 0, 4); assert.equal(a.filter(c => c.o).length, 2); const b = blank(); E.answer(b, CAST.committee, 0, 5); assert.equal(b.filter(c => c.o).length, 1); });
+ok('you always have a legal move, whatever anyone does', () => { for (const w of Object.values(CAST)) for (let g = 0; g < 1500; g++) { const b = E.newBoard(); let used = false; for (let ex = 1; ex <= 7; ex++) { const ms = []; for (const kind of ['say', 'pin', 'box']) b.forEach((_, i) => { if (E.legal(b, { kind, i }, used)) ms.push({ kind, i }); }); assert.ok(ms.some(m => m.kind === 'say')); const m = E.pick(ms, Math.random); if (m.kind === 'box') used = true; E.play(b, m, ex); E.answer(b, w, m.i, ex); } } });
+ok('garbling is stable, keeps every letter, and changes every long word that can change', () => { const t = 'Olives are drupes, like cherries and peaches.'; assert.equal(E.garble(t), E.garble(t)); assert.equal([...E.garble(t)].sort().join(''), [...t].sort().join('')); assert.notEqual(E.garble(t), t); assert.equal(E.garble(t, 0), t); });
+ok('every guest has a full script, and every ending exists', () => { assert.deepEqual(MENU.flatMap(m => m.who).sort(), Object.keys(CAST).sort()); for (const w of Object.values(CAST)) { assert.equal(w.facts.length, 4); assert.ok(w.facts.every(f => f.length === 2)); assert.equal(w.back.length, 5); assert.ok(w.claim && w.wins && w.loses && w.tell && COLS[w.sore]); } assert.equal(RANKS.length, 6); });
+console.log(`\n${n} checks passed`);
